@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\StoreCategoryRequest;
 use App\Http\Requests\Admin\UpdateCategoryRequest;
 use App\Http\Resources\CategoryResource;
 use App\Models\Category;
+use App\Models\Product;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -51,6 +52,12 @@ class CategoryController extends Controller
         if ($category->children()->exists()) {
             return response()->json([
                 'message' => 'This category has subcategories. Delete or move them first.',
+            ], 422);
+        }
+
+        if (Product::withTrashed()->where('category_id', $category->id)->exists()) {
+            return response()->json([
+                'message' => 'This category has products. Move them to another category first, or deactivate this category instead.',
             ], 422);
         }
 

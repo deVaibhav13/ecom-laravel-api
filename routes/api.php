@@ -1,9 +1,12 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Admin\CategoryController as AdminCategoryController;
+use App\Http\Controllers\Api\V1\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Api\V1\Admin\VendorController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CategoryController;
+use App\Http\Controllers\Api\V1\ProductController;
+use App\Http\Controllers\Api\V1\Vendor\ProductController as VendorProductController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -23,6 +26,15 @@ Route::prefix('v1')->group(function () {
     // Public catalog
     Route::get('categories', [CategoryController::class, 'index']);
     Route::get('categories/{slug}', [CategoryController::class, 'show']);
+    Route::get('products', [ProductController::class, 'index']);
+    Route::get('products/{slug}', [ProductController::class, 'show']);
+
+    // Vendor (approved vendors only)
+    Route::middleware(['auth:sanctum', 'role:vendor', 'vendor.approved'])
+        ->prefix('vendor')
+        ->group(function () {
+            Route::apiResource('products', VendorProductController::class);
+        });
 
     // Super admin
     Route::middleware(['auth:sanctum', 'role:super_admin'])
@@ -34,5 +46,10 @@ Route::prefix('v1')->group(function () {
             Route::patch('vendors/{vendor}/reject', [VendorController::class, 'reject']);
 
             Route::apiResource('categories', AdminCategoryController::class);
+
+            Route::get('products', [AdminProductController::class, 'index']);
+            Route::get('products/{product}', [AdminProductController::class, 'show']);
+            Route::patch('products/{product}/approve', [AdminProductController::class, 'approve']);
+            Route::patch('products/{product}/reject', [AdminProductController::class, 'reject']);
         });
 });

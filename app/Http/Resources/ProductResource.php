@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Http\Resources;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+class ProductResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'name' => $this->name,
+            'slug' => $this->slug,
+            'description' => $this->description,
+            'price' => $this->price,
+            'compare_at_price' => $this->compare_at_price,
+            'stock' => $this->stock,
+            'in_stock' => $this->stock > 0,
+            'category' => $this->whenLoaded('category', fn () => [
+                'id' => $this->category->id,
+                'name' => $this->category->name,
+                'slug' => $this->category->slug,
+            ]),
+            'vendor' => $this->whenLoaded('vendor', fn () => [
+                'id' => $this->vendor->id,
+                'business_name' => $this->vendor->vendorProfile?->business_name,
+            ]),
+
+            // Only for logged-in vendor/admin (not on public routes)
+            $this->mergeWhen($request->user() !== null, [
+                'sku' => $this->sku,
+                'status' => $this->status->value,
+                'rejection_reason' => $this->rejection_reason,
+                'is_active' => $this->is_active,
+                'vendor_id' => $this->vendor_id,
+                'category_id' => $this->category_id,
+            ]),
+
+            'created_at' => $this->created_at,
+            'updated_at' => $this->updated_at,
+        ];
+    }
+}
