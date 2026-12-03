@@ -7,6 +7,8 @@ use App\Http\Controllers\Api\V1\AddressController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CartController;
 use App\Http\Controllers\Api\V1\CategoryController;
+use App\Http\Controllers\Api\V1\CheckoutController;
+use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\Vendor\ProductController as VendorProductController;
@@ -39,7 +41,7 @@ Route::prefix('v1')->group(function () {
         Route::put('profile/password', [ProfileController::class, 'changePassword']);
     });
 
-    // Customers: address book and cart
+    // Customers: address book, cart, checkout and orders
     Route::middleware(['auth:sanctum', 'role:customer'])->group(function () {
         Route::apiResource('addresses', AddressController::class);
         Route::patch('addresses/{address}/default', [AddressController::class, 'setDefault']);
@@ -52,6 +54,13 @@ Route::prefix('v1')->group(function () {
             Route::delete('items/{item}', [CartController::class, 'removeItem']);
             Route::post('merge', [CartController::class, 'merge']);
         });
+
+        Route::get('checkout', [CheckoutController::class, 'show']);
+
+        Route::get('orders', [OrderController::class, 'index']);
+        Route::post('orders', [OrderController::class, 'store']);
+        Route::get('orders/{order}', [OrderController::class, 'show']);
+        Route::post('orders/{order}/cancel', [OrderController::class, 'cancel']);
     });
 
     // Vendor (approved vendors only)
