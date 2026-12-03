@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\Vendor\ProductController as VendorProductController;
+use App\Http\Controllers\Api\V1\Vendor\ProductImageController as VendorProductImageController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -34,6 +35,10 @@ Route::prefix('v1')->group(function () {
         ->prefix('vendor')
         ->group(function () {
             Route::apiResource('products', VendorProductController::class);
+
+            Route::post('products/{product}/images', [VendorProductImageController::class, 'store']);
+            Route::patch('products/{product}/images/{image}/primary', [VendorProductImageController::class, 'setPrimary']);
+            Route::delete('products/{product}/images/{image}', [VendorProductImageController::class, 'destroy']);
         });
 
     // Super admin

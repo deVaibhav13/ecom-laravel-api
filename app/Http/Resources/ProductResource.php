@@ -9,6 +9,8 @@ class ProductResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        $images = $this->relationLoaded('images') ? $this->images : collect();
+
         return [
             'id' => $this->id,
             'name' => $this->name,
@@ -18,6 +20,9 @@ class ProductResource extends JsonResource
             'compare_at_price' => $this->compare_at_price,
             'stock' => $this->stock,
             'in_stock' => $this->stock > 0,
+            // Main image URL for cards and lists (null if the product has no images)
+            'image' => $images->first()?->url,
+            'images' => ProductImageResource::collection($images),
             'category' => $this->whenLoaded('category', fn () => [
                 'id' => $this->category->id,
                 'name' => $this->category->name,

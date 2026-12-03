@@ -6,12 +6,15 @@ use App\Enums\ProductStatus;
 use App\Enums\VendorStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
 class Product extends Model
 {
     use SoftDeletes;
+
+    protected $with = ['images'];
 
     protected $fillable = [
         'vendor_id', 'category_id', 'name', 'sku', 'description',
@@ -64,6 +67,15 @@ class Product extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    // Primary image first, then by sort order
+    public function images(): HasMany
+    {
+        return $this->hasMany(ProductImage::class)
+            ->orderByDesc('is_primary')
+            ->orderBy('sort_order')
+            ->orderBy('id');
     }
 
     // Products customers are allowed to see
