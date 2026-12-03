@@ -3,9 +3,11 @@
 use App\Http\Controllers\Api\V1\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Api\V1\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Api\V1\Admin\VendorController;
+use App\Http\Controllers\Api\V1\AddressController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\ProductController;
+use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\Vendor\ProductController as VendorProductController;
 use App\Http\Controllers\Api\V1\Vendor\ProductImageController as VendorProductImageController;
 use Illuminate\Support\Facades\Route;
@@ -29,6 +31,18 @@ Route::prefix('v1')->group(function () {
     Route::get('categories/{slug}', [CategoryController::class, 'show']);
     Route::get('products', [ProductController::class, 'index']);
     Route::get('products/{slug}', [ProductController::class, 'show']);
+
+    // Any logged-in user: own profile
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::put('profile', [ProfileController::class, 'update']);
+        Route::put('profile/password', [ProfileController::class, 'changePassword']);
+    });
+
+    // Customers: address book
+    Route::middleware(['auth:sanctum', 'role:customer'])->group(function () {
+        Route::apiResource('addresses', AddressController::class);
+        Route::patch('addresses/{address}/default', [AddressController::class, 'setDefault']);
+    });
 
     // Vendor (approved vendors only)
     Route::middleware(['auth:sanctum', 'role:vendor', 'vendor.approved'])
