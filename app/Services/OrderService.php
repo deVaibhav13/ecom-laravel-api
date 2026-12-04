@@ -176,14 +176,25 @@ class OrderService
                 ]);
             }
 
-            // Give the stock back
-            foreach ($order->items()->get() as $item) {
-                if ($item->product_id) {
-                    Product::withTrashed()->where('id', $item->product_id)->increment('stock', $item->quantity);
-                }
-            }
+            // Parts that a vendor already cancelled had their stock returned at that time
+            $openParts = $order->vendorOrders()
+                ->where('status', '!=', OrderStatus::Cancelled->value)
+                ->with('items')
+                ->get();
 
-            $order->vendorOrders()->update(['status' => OrderStatus::Cancelled->value]);
+            foreach ($openParts as $part) {
+                foreach ($part->items as $item) {
+                    if ($item->product_id) {
+                        Product::withTrashed()->where('id', $item->product_id)->increment('stock', $item->quantity);
+                    }
+                }
+
+                $part->update([
+                    'status' => OrderStatus::Cancelled,
+                    'cancelled_at' => now(),
+                    'cancel_reason' => $reason,
+                ]);
+            }
 
             $order->update([
                 'status' => OrderStatus::Cancelled,

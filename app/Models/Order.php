@@ -15,7 +15,7 @@ class Order extends Model
         'subtotal', 'shipping_total', 'tax_total', 'grand_total',
         'ship_name', 'ship_phone', 'ship_address_line1', 'ship_address_line2',
         'ship_landmark', 'ship_city', 'ship_state', 'ship_postal_code', 'ship_country',
-        'notes', 'placed_at', 'cancelled_at', 'cancel_reason',
+        'notes', 'placed_at', 'paid_at', 'cancelled_at', 'cancel_reason',
     ];
 
     protected function casts(): array
@@ -28,6 +28,7 @@ class Order extends Model
             'tax_total' => 'decimal:2',
             'grand_total' => 'decimal:2',
             'placed_at' => 'datetime',
+            'paid_at' => 'datetime',
             'cancelled_at' => 'datetime',
         ];
     }
@@ -48,7 +49,6 @@ class Order extends Model
     }
 
     // The customer-facing status is worked out from the vendor orders
-    // (used by the vendor module when a vendor confirms, ships or delivers).
     public function refreshStatus(): void
     {
         $statuses = $this->vendorOrders()->get()->map(fn ($vendorOrder) => $vendorOrder->status);

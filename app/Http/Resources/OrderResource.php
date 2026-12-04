@@ -35,8 +35,17 @@ class OrderResource extends JsonResource
             'notes' => $this->notes,
             'can_cancel' => $this->status === OrderStatus::Pending,
             'placed_at' => $this->placed_at,
+            'paid_at' => $this->paid_at,
             'cancelled_at' => $this->cancelled_at,
             'cancel_reason' => $this->cancel_reason,
+
+            // Admin screens: who placed the order
+            'customer' => $this->whenLoaded('user', fn () => [
+                'id' => $this->user->id,
+                'name' => $this->user->full_name,
+                'email' => $this->user->email,
+                'phone' => $this->user->phone,
+            ]),
 
             // Order list: a short preview
             'items_count' => $this->whenCounted('items'),

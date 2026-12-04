@@ -9,13 +9,21 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class VendorOrder extends Model
 {
-    protected $fillable = ['order_id', 'vendor_id', 'status', 'subtotal'];
+    protected $fillable = [
+        'order_id', 'vendor_id', 'status', 'subtotal',
+        'tracking_number', 'carrier',
+        'confirmed_at', 'shipped_at', 'delivered_at', 'cancelled_at', 'cancel_reason',
+    ];
 
     protected function casts(): array
     {
         return [
             'status' => OrderStatus::class,
             'subtotal' => 'decimal:2',
+            'confirmed_at' => 'datetime',
+            'shipped_at' => 'datetime',
+            'delivered_at' => 'datetime',
+            'cancelled_at' => 'datetime',
         ];
     }
 

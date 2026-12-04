@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Admin\CategoryController as AdminCategoryController;
+use App\Http\Controllers\Api\V1\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Api\V1\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Api\V1\Admin\VendorController;
 use App\Http\Controllers\Api\V1\AddressController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\Api\V1\CheckoutController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProfileController;
+use App\Http\Controllers\Api\V1\Vendor\OrderController as VendorOrderController;
 use App\Http\Controllers\Api\V1\Vendor\ProductController as VendorProductController;
 use App\Http\Controllers\Api\V1\Vendor\ProductImageController as VendorProductImageController;
 use Illuminate\Support\Facades\Route;
@@ -72,6 +74,11 @@ Route::prefix('v1')->group(function () {
             Route::post('products/{product}/images', [VendorProductImageController::class, 'store']);
             Route::patch('products/{product}/images/{image}/primary', [VendorProductImageController::class, 'setPrimary']);
             Route::delete('products/{product}/images/{image}', [VendorProductImageController::class, 'destroy']);
+
+            Route::get('orders/counts', [VendorOrderController::class, 'counts']);
+            Route::get('orders', [VendorOrderController::class, 'index']);
+            Route::get('orders/{order}', [VendorOrderController::class, 'show']);
+            Route::patch('orders/{order}/status', [VendorOrderController::class, 'updateStatus']);
         });
 
     // Super admin
@@ -89,5 +96,10 @@ Route::prefix('v1')->group(function () {
             Route::get('products/{product}', [AdminProductController::class, 'show']);
             Route::patch('products/{product}/approve', [AdminProductController::class, 'approve']);
             Route::patch('products/{product}/reject', [AdminProductController::class, 'reject']);
+
+            Route::get('orders', [AdminOrderController::class, 'index']);
+            Route::get('orders/{order}', [AdminOrderController::class, 'show']);
+            Route::patch('orders/{order}/payment', [AdminOrderController::class, 'updatePayment']);
+            Route::patch('orders/{order}/vendor-orders/{vendorOrder}/status', [AdminOrderController::class, 'updateVendorOrderStatus']);
         });
 });
