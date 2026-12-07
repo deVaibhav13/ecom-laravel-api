@@ -57,7 +57,8 @@ class OrderController extends Controller
             $user,
             $address,
             $request->input('payment_method'),
-            $request->input('notes')
+            $request->input('notes'),
+            $request->input('coupon_code')
         );
 
         // Emails go out after the order is saved, and never break the order

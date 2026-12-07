@@ -18,6 +18,8 @@ class OrderResource extends JsonResource
             'payment_status' => $this->payment_status->value,
             'currency' => config('shop.currency'),
             'subtotal' => $this->subtotal,
+            'discount_total' => $this->discount_total,
+            'coupon_code' => $this->coupon_code,
             'shipping_total' => $this->shipping_total,
             'tax_total' => $this->tax_total,
             'grand_total' => $this->grand_total,

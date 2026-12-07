@@ -17,6 +17,7 @@ class StoreOrderRequest extends FormRequest
             'address_id' => ['required', 'integer'],
             // Online payments are added with the payments module
             'payment_method' => ['required', 'in:cod'],
+            'coupon_code' => ['nullable', 'string', 'max:50'],
             'notes' => ['nullable', 'string', 'max:500'],
         ];
     }

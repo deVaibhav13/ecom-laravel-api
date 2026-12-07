@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Address;
 use App\Models\CartItem;
+use App\Models\CouponUsage;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
@@ -14,7 +15,7 @@ use Illuminate\Validation\ValidationException;
 
 class OrderService
 {
-    public function __construct(private CartService $cart)
+    public function __construct(private CartService $cart, private CouponService $coupons)
     {
     }
 
@@ -29,22 +30,27 @@ class OrderService
     }
 
     // Shipping and tax come from config/shop.php (.env). All amounts are in cents here.
-    public function totals(int $subtotalCents): array
+    // Tax and the free-shipping limit use the amount after the discount.
+    public function totals(int $subtotalCents, int $discountCents = 0): array
     {
+        $discountCents = max(0, min($discountCents, $subtotalCents));
+        $payable = $subtotalCents - $discountCents;
+
         $shipping = $this->toCents(config('shop.shipping_flat', 0));
 
         $freeAbove = config('shop.free_shipping_above');
-        if ($freeAbove !== null && $freeAbove !== '' && $subtotalCents >= $this->toCents($freeAbove)) {
+        if ($freeAbove !== null && $freeAbove !== '' && $payable >= $this->toCents($freeAbove)) {
             $shipping = 0;
         }
 
-        $tax = (int) round($subtotalCents * ((float) config('shop.tax_percent', 0)) / 100);
+        $tax = (int) round($payable * ((float) config('shop.tax_percent', 0)) / 100);
 
         return [
             'subtotal' => $subtotalCents,
+            'discount' => $discountCents,
             'shipping' => $shipping,
             'tax' => $tax,
-            'grand' => $subtotalCents + $shipping + $tax,
+            'grand' => $payable + $shipping + $tax,
         ];
     }
 
@@ -52,15 +58,16 @@ class OrderService
     {
         return [
             'subtotal' => $this->money($totals['subtotal']),
+            'discount_total' => $this->money($totals['discount']),
             'shipping_total' => $this->money($totals['shipping']),
             'tax_total' => $this->money($totals['tax']),
             'grand_total' => $this->money($totals['grand']),
         ];
     }
 
-    public function place(User $user, Address $address, string $paymentMethod, ?string $notes): Order
+    public function place(User $user, Address $address, string $paymentMethod, ?string $notes, ?string $couponCode = null): Order
     {
-        return DB::transaction(function () use ($user, $address, $paymentMethod, $notes) {
+        return DB::transaction(function () use ($user, $address, $paymentMethod, $notes, $couponCode) {
             $cartItems = CartItem::where('user_id', $user->id)->orderBy('id')->get();
 
             if ($cartItems->isEmpty()) {
@@ -104,7 +111,17 @@ class OrderService
                 $byVendor[$product->vendor_id][] = [$product, $cartItem->quantity, $unit, $line];
             }
 
-            $totals = $this->totals($subtotal);
+            // The coupon is checked again here, with the row locked, so the usage limit cannot be beaten
+            $coupon = null;
+            $discount = 0;
+
+            if ($couponCode !== null && trim($couponCode) !== '') {
+                $result = $this->coupons->validate($couponCode, $user, $subtotal, true);
+                $coupon = $result['coupon'];
+                $discount = $result['discount'];
+            }
+
+            $totals = $this->totals($subtotal, $discount);
 
             $order = Order::create([
                 'user_id' => $user->id,
@@ -112,9 +129,15 @@ class OrderService
                 'payment_method' => $paymentMethod,
                 'payment_status' => PaymentStatus::Pending,
                 'subtotal' => $this->money($totals['subtotal']),
+                'discount_total' => $this->money($totals['discount']),
                 'shipping_total' => $this->money($totals['shipping']),
                 'tax_total' => $this->money($totals['tax']),
                 'grand_total' => $this->money($totals['grand']),
+                'coupon_id' => $coupon?->id,
+                'coupon_code' => $coupon?->code,
+                'coupon_type' => $coupon?->type,
+                'coupon_value' => $coupon?->value,
+                'coupon_max_discount' => $coupon?->max_discount,
                 'ship_name' => $address->full_name,
                 'ship_phone' => $address->phone,
                 'ship_address_line1' => $address->address_line1,
@@ -131,6 +154,17 @@ class OrderService
             $order->update([
                 'order_number' => sprintf('ORD%s%05d', now()->format('ymd'), $order->id),
             ]);
+
+            if ($coupon) {
+                CouponUsage::create([
+                    'coupon_id' => $coupon->id,
+                    'user_id' => $user->id,
+                    'order_id' => $order->id,
+                    'discount_amount' => $this->money($totals['discount']),
+                ]);
+
+                $coupon->increment('used_count');
+            }
 
             foreach ($byVendor as $vendorId => $lines) {
                 $vendorSubtotal = array_sum(array_column($lines, 3));
@@ -201,6 +235,9 @@ class OrderService
                 'cancelled_at' => now(),
                 'cancel_reason' => $reason,
             ]);
+
+            // The customer can use the coupon again
+            $this->coupons->release($order);
 
             return $order->load(['vendorOrders.vendor.vendorProfile', 'vendorOrders.items']);
         });

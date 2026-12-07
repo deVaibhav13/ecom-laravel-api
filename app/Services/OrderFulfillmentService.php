@@ -15,7 +15,7 @@ use Illuminate\Validation\ValidationException;
 // pending -> confirmed -> shipped -> delivered (or cancelled before it ships)
 class OrderFulfillmentService
 {
-    public function __construct(private OrderService $orders)
+    public function __construct(private OrderService $orders, private CouponService $coupons)
     {
     }
 
@@ -67,6 +67,11 @@ class OrderFulfillmentService
 
             $order->refreshStatus();
 
+            // A fully cancelled order gives its coupon use back
+            if ($order->status === OrderStatus::Cancelled) {
+                $this->coupons->release($order);
+            }
+
             if ($order->status === OrderStatus::Cancelled && ! $order->cancelled_at) {
                 $order->update([
                     'cancelled_at' => now(),
@@ -108,10 +113,23 @@ class OrderFulfillmentService
         }
 
         $subtotalCents = $remaining->sum(fn ($part) => $this->orders->toCents($part->subtotal));
-        $totals = $this->orders->totals($subtotalCents);
+        // The discount is worked out again on what is left (percentage coupons shrink, fixed ones are capped)
+        $discount = 0;
+
+        if ($order->coupon_code) {
+            $discount = $this->coupons->discountFor(
+                (string) $order->coupon_type,
+                $order->coupon_value ?? 0,
+                $order->coupon_max_discount,
+                $subtotalCents
+            );
+        }
+
+        $totals = $this->orders->totals($subtotalCents, $discount);
 
         $order->update([
             'subtotal' => $this->orders->money($totals['subtotal']),
+            'discount_total' => $this->orders->money($totals['discount']),
             'shipping_total' => $this->orders->money($totals['shipping']),
             'tax_total' => $this->orders->money($totals['tax']),
             'grand_total' => $this->orders->money($totals['grand']),

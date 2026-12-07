@@ -25,12 +25,14 @@ class ProductController extends Controller
             ->when($request->search, fn ($q, $s) => $q->where('name', 'like', "%{$s}%"))
             ->when($request->filled('vendor_id'), fn ($q) => $q->where('vendor_id', $request->vendor_id))
             ->when(is_numeric($request->min_price), fn ($q) => $q->where('price', '>=', $request->min_price))
-            ->when(is_numeric($request->max_price), fn ($q) => $q->where('price', '<=', $request->max_price));
+            ->when(is_numeric($request->max_price), fn ($q) => $q->where('price', '<=', $request->max_price))
+            ->when(is_numeric($request->min_rating), fn ($q) => $q->where('rating_avg', '>=', $request->min_rating));
 
         match ($request->sort) {
             'price_asc' => $query->orderBy('price'),
             'price_desc' => $query->orderByDesc('price'),
             'name' => $query->orderBy('name'),
+            'rating' => $query->orderByDesc('rating_avg')->orderByDesc('rating_count'),
             default => $query->latest(),
         };
 

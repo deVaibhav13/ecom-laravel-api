@@ -37,6 +37,10 @@ class OrderPlacedNotification extends Notification implements ShouldQueue
             $mail->line($item->quantity . ' x ' . $item->product_name . ': ' . Money::format($item->line_total));
         }
 
+        if ((float) $order->discount_total > 0) {
+            $mail->line('Discount (' . $order->coupon_code . '): -' . Money::format($order->discount_total));
+        }
+
         $payment = $order->payment_method === 'cod' ? 'Cash on delivery' : ucfirst($order->payment_method);
 
         return $mail

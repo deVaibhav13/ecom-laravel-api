@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Admin\CategoryController as AdminCategoryController;
+use App\Http\Controllers\Api\V1\Admin\CouponController as AdminCouponController;
 use App\Http\Controllers\Api\V1\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Api\V1\Admin\ProductController as AdminProductController;
+use App\Http\Controllers\Api\V1\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Api\V1\Admin\VendorController;
 use App\Http\Controllers\Api\V1\AddressController;
 use App\Http\Controllers\Api\V1\AuthController;
@@ -14,9 +16,12 @@ use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\PasswordResetController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProfileController;
+use App\Http\Controllers\Api\V1\ReviewController;
 use App\Http\Controllers\Api\V1\Vendor\OrderController as VendorOrderController;
 use App\Http\Controllers\Api\V1\Vendor\ProductController as VendorProductController;
 use App\Http\Controllers\Api\V1\Vendor\ProductImageController as VendorProductImageController;
+use App\Http\Controllers\Api\V1\Vendor\ReviewController as VendorReviewController;
+use App\Http\Controllers\Api\V1\WishlistController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -47,6 +52,7 @@ Route::prefix('v1')->group(function () {
     Route::get('categories/{slug}', [CategoryController::class, 'show']);
     Route::get('products', [ProductController::class, 'index']);
     Route::get('products/{slug}', [ProductController::class, 'show']);
+    Route::get('products/{slug}/reviews', [ReviewController::class, 'forProduct']);
 
     // Any logged-in user: own profile
     Route::middleware('auth:sanctum')->group(function () {
@@ -74,6 +80,18 @@ Route::prefix('v1')->group(function () {
         Route::post('orders', [OrderController::class, 'store']);
         Route::get('orders/{order}', [OrderController::class, 'show']);
         Route::post('orders/{order}/cancel', [OrderController::class, 'cancel']);
+
+        Route::get('wishlist', [WishlistController::class, 'index']);
+        Route::get('wishlist/ids', [WishlistController::class, 'ids']);
+        Route::post('wishlist', [WishlistController::class, 'store']);
+        Route::post('wishlist/{product}/move-to-cart', [WishlistController::class, 'moveToCart']);
+        Route::delete('wishlist/{product}', [WishlistController::class, 'destroy']);
+
+        Route::get('reviews/mine', [ReviewController::class, 'mine']);
+        Route::get('reviews/eligible', [ReviewController::class, 'eligible']);
+        Route::post('reviews', [ReviewController::class, 'store']);
+        Route::put('reviews/{review}', [ReviewController::class, 'update']);
+        Route::delete('reviews/{review}', [ReviewController::class, 'destroy']);
     });
 
     // Vendor (approved vendors only)
@@ -90,6 +108,10 @@ Route::prefix('v1')->group(function () {
             Route::get('orders', [VendorOrderController::class, 'index']);
             Route::get('orders/{order}', [VendorOrderController::class, 'show']);
             Route::patch('orders/{order}/status', [VendorOrderController::class, 'updateStatus']);
+
+            Route::get('reviews', [VendorReviewController::class, 'index']);
+            Route::put('reviews/{review}/reply', [VendorReviewController::class, 'reply']);
+            Route::delete('reviews/{review}/reply', [VendorReviewController::class, 'removeReply']);
         });
 
     // Super admin
@@ -112,5 +134,11 @@ Route::prefix('v1')->group(function () {
             Route::get('orders/{order}', [AdminOrderController::class, 'show']);
             Route::patch('orders/{order}/payment', [AdminOrderController::class, 'updatePayment']);
             Route::patch('orders/{order}/vendor-orders/{vendorOrder}/status', [AdminOrderController::class, 'updateVendorOrderStatus']);
+
+            Route::get('reviews', [AdminReviewController::class, 'index']);
+            Route::patch('reviews/{review}/status', [AdminReviewController::class, 'updateStatus']);
+            Route::delete('reviews/{review}', [AdminReviewController::class, 'destroy']);
+
+            Route::apiResource('coupons', AdminCouponController::class);
         });
 });
