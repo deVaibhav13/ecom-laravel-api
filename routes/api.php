@@ -2,8 +2,10 @@
 
 use App\Http\Controllers\Api\V1\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Api\V1\Admin\CouponController as AdminCouponController;
+use App\Http\Controllers\Api\V1\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Api\V1\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Api\V1\Admin\ProductController as AdminProductController;
+use App\Http\Controllers\Api\V1\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Api\V1\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Api\V1\Admin\VendorController;
 use App\Http\Controllers\Api\V1\AddressController;
@@ -140,5 +142,16 @@ Route::prefix('v1')->group(function () {
             Route::delete('reviews/{review}', [AdminReviewController::class, 'destroy']);
 
             Route::apiResource('coupons', AdminCouponController::class);
+
+            Route::get('dashboard', [AdminDashboardController::class, 'index']);
+
+            Route::prefix('reports')->group(function () {
+                Route::get('sales', [AdminReportController::class, 'sales']);
+                Route::get('products', [AdminReportController::class, 'products']);
+                Route::get('vendors', [AdminReportController::class, 'vendors']);
+                Route::get('customers', [AdminReportController::class, 'customers']);
+                Route::get('coupons', [AdminReportController::class, 'coupons']);
+                Route::get('inventory', [AdminReportController::class, 'inventory']);
+            });
         });
 });
