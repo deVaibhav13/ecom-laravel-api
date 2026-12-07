@@ -9,6 +9,10 @@ use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Requests\Auth\VendorRegisterRequest;
 use App\Models\User;
+use App\Notifications\NewVendorApplicationNotification;
+use App\Notifications\VendorApplicationReceivedNotification;
+use App\Notifications\VerifyEmailNotification;
+use App\Support\Notifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -28,6 +32,8 @@ class AuthController extends Controller
 
         $token = $user->createToken('website')->plainTextToken;
 
+        Notifier::send($user, new VerifyEmailNotification());
+
         return response()->json(['user' => $user, 'token' => $token], 201);
     }
 
@@ -35,7 +41,7 @@ class AuthController extends Controller
     {
         $data = $request->validated();
 
-        DB::transaction(function () use ($data) {
+        $user = DB::transaction(function () use ($data) {
             $user = User::create([
                 'first_name' => $data['first_name'],
                 'last_name' => $data['last_name'],
@@ -55,7 +61,17 @@ class AuthController extends Controller
                 'postal_code' => $data['postal_code'],
                 'status' => VendorStatus::Pending,
             ]);
+
+            return $user;
         });
+
+        $profile = $user->vendorProfile;
+
+        Notifier::send($user, new VerifyEmailNotification());
+        Notifier::send($user, new VendorApplicationReceivedNotification($profile));
+
+        $admins = User::where('role', UserRole::SuperAdmin->value)->where('is_active', true)->get();
+        Notifier::send($admins, new NewVendorApplicationNotification($profile));
 
         return response()->json([
             'message' => 'Application submitted. You can log in after the admin approves it.',

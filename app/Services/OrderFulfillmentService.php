@@ -6,6 +6,8 @@ use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\VendorOrder;
+use App\Notifications\OrderPartUpdatedNotification;
+use App\Support\Notifier;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -73,7 +75,15 @@ class OrderFulfillmentService
             }
         });
 
-        return $vendorOrder->fresh(['order', 'items']);
+        $fresh = $vendorOrder->fresh(['order', 'items']);
+
+        // Tell the customer. A mail problem never undoes the status change.
+        $customer = $fresh->order->user;
+        if ($customer) {
+            Notifier::send($customer, new OrderPartUpdatedNotification($fresh, $to->value));
+        }
+
+        return $fresh;
     }
 
     // Give the stock of a cancelled part back to the products

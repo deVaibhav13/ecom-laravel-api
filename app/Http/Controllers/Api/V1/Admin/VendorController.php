@@ -6,6 +6,9 @@ use App\Enums\VendorStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\RejectVendorRequest;
 use App\Models\VendorProfile;
+use App\Notifications\VendorApprovedNotification;
+use App\Notifications\VendorRejectedNotification;
+use App\Support\Notifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -35,7 +38,10 @@ class VendorController extends Controller
             'approved_at' => now(),
         ]);
 
-        return response()->json(['message' => 'Vendor approved.', 'vendor' => $vendor->load('user')]);
+        $vendor->load('user');
+        Notifier::send($vendor->user, new VendorApprovedNotification($vendor));
+
+        return response()->json(['message' => 'Vendor approved.', 'vendor' => $vendor]);
     }
 
     public function reject(RejectVendorRequest $request, VendorProfile $vendor): JsonResponse
@@ -47,6 +53,9 @@ class VendorController extends Controller
             'approved_at' => null,
         ]);
 
-        return response()->json(['message' => 'Vendor rejected.', 'vendor' => $vendor->load('user')]);
+        $vendor->load('user');
+        Notifier::send($vendor->user, new VendorRejectedNotification($vendor));
+
+        return response()->json(['message' => 'Vendor rejected.', 'vendor' => $vendor]);
     }
 }

@@ -9,7 +9,9 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CartController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\CheckoutController;
+use App\Http\Controllers\Api\V1\EmailVerificationController;
 use App\Http\Controllers\Api\V1\OrderController;
+use App\Http\Controllers\Api\V1\PasswordResetController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\Vendor\OrderController as VendorOrderController;
@@ -23,11 +25,20 @@ Route::prefix('v1')->group(function () {
     Route::prefix('auth')->group(function () {
         Route::post('register', [AuthController::class, 'register']);
         Route::post('vendor/register', [AuthController::class, 'vendorRegister']);
-        Route::post('login', [AuthController::class, 'login']);
+        Route::post('login', [AuthController::class, 'login'])->middleware('throttle:20,1');
+
+        Route::post('forgot-password', [PasswordResetController::class, 'forgot'])->middleware('throttle:5,1');
+        Route::post('reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:5,1');
+
+        // The link inside the verification email
+        Route::get('email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+            ->middleware('throttle:10,1')
+            ->name('verification.verify');
 
         Route::middleware('auth:sanctum')->group(function () {
             Route::post('logout', [AuthController::class, 'logout']);
             Route::get('me', [AuthController::class, 'me']);
+            Route::post('email/resend', [EmailVerificationController::class, 'resend'])->middleware('throttle:3,1');
         });
     });
 

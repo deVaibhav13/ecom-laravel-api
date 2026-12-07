@@ -7,7 +7,10 @@ use App\Http\Requests\Order\StoreOrderRequest;
 use App\Http\Resources\OrderResource;
 use App\Models\Address;
 use App\Models\Order;
+use App\Notifications\NewVendorOrderNotification;
+use App\Notifications\OrderPlacedNotification;
 use App\Services\OrderService;
+use App\Support\Notifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -56,6 +59,15 @@ class OrderController extends Controller
             $request->input('payment_method'),
             $request->input('notes')
         );
+
+        // Emails go out after the order is saved, and never break the order
+        Notifier::send($user, new OrderPlacedNotification($order));
+
+        foreach ($order->vendorOrders as $part) {
+            if ($part->vendor) {
+                Notifier::send($part->vendor, new NewVendorOrderNotification($part));
+            }
+        }
 
         return (new OrderResource($order))->response()->setStatusCode(201);
     }
