@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AddressController;
 use App\Http\Controllers\Api\V1\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Api\V1\Admin\CouponController as AdminCouponController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController as AdminDashboardController;
@@ -8,7 +9,6 @@ use App\Http\Controllers\Api\V1\Admin\ProductController as AdminProductControlle
 use App\Http\Controllers\Api\V1\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Api\V1\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Api\V1\Admin\VendorController;
-use App\Http\Controllers\Api\V1\AddressController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CartController;
 use App\Http\Controllers\Api\V1\CategoryController;
@@ -24,10 +24,28 @@ use App\Http\Controllers\Api\V1\Vendor\ProductController as VendorProductControl
 use App\Http\Controllers\Api\V1\Vendor\ProductImageController as VendorProductImageController;
 use App\Http\Controllers\Api\V1\Vendor\ReviewController as VendorReviewController;
 use App\Http\Controllers\Api\V1\WishlistController;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
 
+    // Health Check
+    Route::get('/health', function () {
+        $database = 'connected';
+
+        try {
+            DB::connection()->getPdo();
+        } catch (Throwable $e) {
+            $database = 'disconnected';
+        }
+
+        return response()->json([
+            'status' => $database === 'connected' ? 'healthy' : 'degraded',
+            'app' => 'Laravel E-commerce API',
+            'database' => $database,
+            'timestamp' => now()->toISOString(),
+        ], $database === 'connected' ? 200 : 503);
+    });
     // Auth
     Route::prefix('auth')->group(function () {
         Route::post('register', [AuthController::class, 'register']);
