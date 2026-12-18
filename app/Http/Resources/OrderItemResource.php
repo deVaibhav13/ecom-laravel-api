@@ -2,9 +2,9 @@
 
 namespace App\Http\Resources;
 
+use App\Services\ProductImageStorage;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\Storage;
 
 class OrderItemResource extends JsonResource
 {
@@ -16,7 +16,7 @@ class OrderItemResource extends JsonResource
             'name' => $this->product_name,
             'variant' => $this->variant, 'sku' => $this->product_sku,
             'image' => $this->image_path
-                ? Storage::disk(config('media.disk'))->url($this->image_path)
+                ? ProductImageStorage::url($this->image_path)
                 : null,
             'unit_price' => $this->unit_price,
             'quantity' => $this->quantity,

@@ -15,7 +15,7 @@ class StoreProductImagesRequest extends FormRequest
     {
         return [
             'images' => ['required', 'array', 'min:1', 'max:5'],
-            'images.*' => ['file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'images.*' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
     }
 

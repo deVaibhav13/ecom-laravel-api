@@ -2,10 +2,10 @@
 
 namespace App\Models;
 
+use App\Services\ProductImageStorage;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Facades\Storage;
 
 class ProductImage extends Model
 {
@@ -21,7 +21,7 @@ class ProductImage extends Model
 
     protected function url(): Attribute
     {
-        return Attribute::get(fn () => Storage::disk(config('media.disk'))->url($this->path));
+        return Attribute::get(fn () => ProductImageStorage::url($this->path));
     }
 
     public function product(): BelongsTo

@@ -184,6 +184,32 @@
                 },
                 "description": "GET /api/v1/products/{slug} · public · ProductController@show"
               }
+            },
+            {
+              "name": "GET · Download product WebP",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{baseUrl}}/images/{{imageUuid}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "images",
+                    "{{imageUuid}}"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "image/webp"
+                  }
+                ],
+                "description": "GET /api/v1/images/{image} · public · Use the UUID from the returned image URL, not its gallery row ID."
+              }
             }
           ]
         },
@@ -2949,6 +2975,7 @@
                       "const d = pm.response.json().data;",
                       "const save = (k,x) => { if (x != null) pm.environment.set(k,String(x)); };",
                       "save(\"imageId\", d?.[0]?.id);",
+                      "save(\"imageUuid\", d?.[0]?.url?.split(\"/\").pop());",
                       "}"
                     ]
                   }

@@ -7,90 +7,76 @@ use App\Http\Requests\Vendor\StoreProductImagesRequest;
 use App\Http\Resources\ProductImageResource;
 use App\Models\Product;
 use App\Models\ProductImage;
+use App\Services\ProductImageStorage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class ProductImageController extends Controller
 {
     private const MAX_IMAGES = 8;
 
-    private function ownedProduct(Request $request, string $product): Product
+    public function __construct(private ProductImageStorage $storage) {}
+
+    private function ownedProduct(Request $request, string $product, bool $lock = true): Product
     {
-        // Other vendors' products return 404
-        return Product::where('vendor_id', $request->user()->id)->findOrFail($product);
+        return Product::without('images')->where('vendor_id', $request->user()->id)
+            ->when($lock, fn ($q) => $q->lockForUpdate())->findOrFail($product);
     }
 
     public function store(StoreProductImagesRequest $request, string $product): JsonResponse
     {
-        $item = $this->ownedProduct($request, $product);
-        $files = $request->file('images');
-
-        $existing = ProductImage::where('product_id', $item->id)->count();
-
-        if ($existing + count($files) > self::MAX_IMAGES) {
-            $message = 'A product can have at most ' . self::MAX_IMAGES . ' images. This product already has ' . $existing . '.';
-
-            return response()->json([
-                'message' => $message,
-                'errors' => ['images' => [$message]],
-            ], 422);
+        $this->ownedProduct($request, $product, false);
+        $encoded = [];
+        foreach ($request->file('images') as $file) {
+            $encoded[] = $this->storage->encode($file->get());
         }
 
-        $disk = config('media.disk');
-        $hasPrimary = ProductImage::where('product_id', $item->id)->where('is_primary', true)->exists();
-        $order = (int) ProductImage::where('product_id', $item->id)->max('sort_order');
-        $created = [];
+        return DB::transaction(function () use ($request, $product, $encoded) {
+            $item = $this->ownedProduct($request, $product);
+            $existing = $item->images;
+            if ($existing->count() + count($encoded) > self::MAX_IMAGES) {
+                throw ValidationException::withMessages(['images' => 'A product can have at most 8 images.']);
+            }
+            $order = (int) $existing->max('sort_order');
+            $hasPrimary = $existing->contains('is_primary', true);
+            $created = [];
+            foreach ($encoded as $bytes) {
+                $created[] = $item->images()->create(['path' => $this->storage->store($bytes), 'is_primary' => ! $hasPrimary, 'sort_order' => ++$order]);
+                $hasPrimary = true;
+            }
 
-        foreach ($files as $file) {
-            $path = $file->store("products/{$item->id}", $disk);
-
-            $created[] = ProductImage::create([
-                'product_id' => $item->id,
-                'path' => $path,
-                'is_primary' => ! $hasPrimary,
-                'sort_order' => ++$order,
-            ]);
-
-            $hasPrimary = true;
-        }
-
-        return ProductImageResource::collection(collect($created))
-            ->response()
-            ->setStatusCode(201);
+            return ProductImageResource::collection(collect($created))->response()->setStatusCode(201);
+        });
     }
 
     public function setPrimary(Request $request, string $product, string $image): ProductImageResource
     {
-        $item = $this->ownedProduct($request, $product);
-        $target = ProductImage::where('product_id', $item->id)->findOrFail($image);
+        return DB::transaction(function () use ($request, $product, $image) {
+            $item = $this->ownedProduct($request, $product);
+            $target = $item->images()->findOrFail($image);
+            if (! $target->is_primary) {
+                ProductImage::where('product_id', $item->id)->update(['is_primary' => false]);
+                $target->update(['is_primary' => true]);
+            }
 
-        DB::transaction(function () use ($item, $target) {
-            ProductImage::where('product_id', $item->id)->update(['is_primary' => false]);
-            $target->update(['is_primary' => true]);
+            return new ProductImageResource($target);
         });
-
-        return new ProductImageResource($target->fresh());
     }
 
     public function destroy(Request $request, string $product, string $image): JsonResponse
     {
-        $item = $this->ownedProduct($request, $product);
-        $target = ProductImage::where('product_id', $item->id)->findOrFail($image);
+        return DB::transaction(function () use ($request, $product, $image) {
+            $item = $this->ownedProduct($request, $product);
+            $target = $item->images()->findOrFail($image);
+            $target->delete();
+            if ($target->is_primary) {
+                $item->images()->first()?->update(['is_primary' => true]);
+            }
+            $this->storage->removeIfUnused($target->path);
 
-        $wasPrimary = $target->is_primary;
-
-        Storage::disk(config('media.disk'))->delete($target->path);
-        $target->delete();
-
-        // Promote the next image so the product always has a primary one
-        if ($wasPrimary) {
-            ProductImage::where('product_id', $item->id)
-                ->orderBy('sort_order')->orderBy('id')
-                ->first()?->update(['is_primary' => true]);
-        }
-
-        return response()->json(['message' => 'Image deleted.']);
+            return response()->json(['message' => 'Image deleted.']);
+        });
     }
 }

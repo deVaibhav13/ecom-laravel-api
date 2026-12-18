@@ -9,16 +9,14 @@ use App\Http\Resources\ReviewResource;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\Review;
+use App\Services\ProductImageStorage;
 use App\Services\ReviewService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class ReviewController extends Controller
 {
-    public function __construct(private ReviewService $reviews)
-    {
-    }
+    public function __construct(private ReviewService $reviews) {}
 
     private function fail(string $field, string $message): JsonResponse
     {
@@ -74,7 +72,7 @@ class ReviewController extends Controller
             'product_id' => $item->product_id,
             'name' => $item->product_name,
             'slug' => $item->product?->slug,
-            'image' => $item->image_path ? Storage::disk(config('media.disk'))->url($item->image_path) : null,
+            'image' => $item->image_path ? ProductImageStorage::url($item->image_path) : null,
             'order_id' => $item->order_id,
             'order_item_id' => $item->id,
             'delivered_at' => $item->vendorOrder?->delivered_at,

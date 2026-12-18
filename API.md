@@ -43,6 +43,10 @@ GET `/api/v1/orders/{order}/invoice` as the owner or `/api/v1/admin/orders/{orde
 
 Most resources use a data wrapper. Check page and pagination links on lists. Login returns user and token directly. Use 2xx for success, 401 for missing or invalid authentication, 403 for disabled or unauthorized accounts, 404 for unavailable resources, 422 for invalid fields or transitions and 429 for throttling. Validation errors commonly look like `{"message":"…","errors":{"quantity":["…"]}}`. Health returns 503 on database failure. Product image uploads use multipart/form-data with images[] (up to five JPG, PNG or WebP files, 2 MB each).
 
+## Product image delivery
+
+Upload 1–5 images per request, up to eight per product. Each file must be at most 2 MB, 12 megapixels and 10,000 pixels per side. New images are resized proportionally to fit 1600 × 1600 and encoded as WebP. A successful upload returns HTTP 201 with data[] containing id, url, is_primary and sort_order. Use the numeric id to promote or delete. Use the returned public URL directly to display the file. It includes a separate UUID. GET returns image/webp with an ETag and one day of browser caching. Matching If-None-Match receives 304. Gallery removal preserves bytes referenced by order history.
+
 ## Route reference
 
 The last column lists controller actions and request fields from form requests where available. Fields may be optional or conditional. For confirmed passwords also send password_confirmation.
@@ -154,3 +158,4 @@ The last column lists controller actions and request fields from form requests w
 | `GET /api/v1/wishlist/ids` | customer | WishlistController@ids |
 | `DELETE /api/v1/wishlist/{product}` | customer | WishlistController@destroy |
 | `POST /api/v1/wishlist/{product}/move-to-cart` | customer | WishlistController@moveToCart |
+| `GET /api/v1/images/{image}` | public | ImageController · UUID from the image URL |

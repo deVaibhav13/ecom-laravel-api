@@ -1,6 +1,6 @@
 <?php
 
 return [
-    // 'public' for local development, 'gcs' for Google Cloud Storage later
+    // Source disk for legacy images only. New uploads use the database.
     'disk' => env('MEDIA_DISK', 'public'),
 ];
