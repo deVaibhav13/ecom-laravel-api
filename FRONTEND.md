@@ -18,14 +18,17 @@ Use this guide for screen behavior and [API.md](API.md) for the endpoint table a
 
 ## Client setup
 
-Set the public frontend variable VITE_API_BASE_URL to the same baseUrl. Never bundle credentials. The example uses an in-memory token for one panel. Keep tokens separate across panels and clear private cached data on logout, session expiry or account change. For separate origins, allow your frontend origin and Authorization header on the backend. Postman success alone does not establish browser CORS support.
+For Bandra Street on GitHub Pages, set VITE_API_URL to the HTTPS API origin only in the Vite build environment. The client appends /api/v1. Rebuild and redeploy after changing the origin. Laravel CORS must allow https://prernaingale501-bit.github.io without the repository path or hash. For a free ngrok development tunnel include the warning-skip header on fetch requests, including images. Keep Laravel and ngrok running. Never bundle credentials. The example uses an in-memory token for one panel. Keep tokens separate across panels and clear private cached data on logout, session expiry or account change. For separate origins, allow your frontend origin and Authorization header on the backend. Postman success alone does not establish browser CORS support.
 
 ```js
-const base = import.meta.env.VITE_API_BASE_URL.replace(/\/+$/, "");
+const origin = new URL(import.meta.env.VITE_API_URL).origin;
+const base = origin + "/api/v1";
+const tunnelHeaders = new URL(origin).hostname.endsWith(".ngrok-free.dev")
+  ? { "ngrok-skip-browser-warning": "true" } : {};
 let token;
 
 async function api(path, { method = "GET", body, auth = true, file = false } = {}) {
-  const headers = { Accept: "application/json" };
+  const headers = { Accept: "application/json", ...tunnelHeaders };
   if (auth && token) headers.Authorization = "Bearer " + token;
   if (body !== undefined && !(body instanceof FormData)) {
     headers["Content-Type"] = "application/json";
@@ -70,6 +73,27 @@ Most detail responses use data. Resource pages use data, links and meta. Direct 
 | customerId, returnId, reviewId | IDs from the corresponding lists. Inspect the selected row before changing status. |
 
 Postman saves common IDs after creation, including the first vendor part and first line after checkout. For multiple vendors or existing records, set IDs manually from the intended row. A failed request may leave earlier values in the environment.
+
+### Images during ngrok testing
+
+An img element cannot add request headers. Use this helper for tunnel images and call the returned cleanup function when the image changes or unmounts.
+
+```js
+async function loadProductPhoto(img, url) {
+  if (!url) return () => {};
+  if (new URL(url, origin).origin !== origin || !Object.keys(tunnelHeaders).length) {
+    img.src = url;
+    return () => {};
+  }
+  const response = await fetch(url, { headers: tunnelHeaders });
+  if (!response.ok || !response.headers.get("content-type")?.startsWith("image/")) {
+    throw new Error("Photo unavailable");
+  }
+  const src = URL.createObjectURL(await response.blob());
+  img.src = src;
+  return () => URL.revokeObjectURL(src);
+}
+```
 
 ## Website walkthrough
 

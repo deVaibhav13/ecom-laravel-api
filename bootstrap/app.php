@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\EnsureUserRole;
+use App\Http\Middleware\EnsureVendorApproved;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -13,11 +15,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-    $middleware->alias([
-        'role' => \App\Http\Middleware\EnsureUserRole::class,
-        'vendor.approved' => \App\Http\Middleware\EnsureVendorApproved::class,
-    ]);
-})
+        $middleware->trustProxies(at: ['127.0.0.1', '::1'], headers: Request::HEADER_X_FORWARDED_PROTO);
+        $middleware->alias([
+            'role' => EnsureUserRole::class,
+            'vendor.approved' => EnsureVendorApproved::class,
+        ]);
+    })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),

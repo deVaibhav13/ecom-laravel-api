@@ -199,3 +199,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - Run `vendor/bin/phpunit` to call the test runner directly. It accepts the same file path and `--filter=testName` arguments.
 
 </laravel-boost-guidelines>
+
+## Storefront connectivity
+
+Bandra Street uses VITE_API_URL with an HTTPS origin only. See FRONTEND.md for ngrok headers and image loading. Configure CORS_ALLOWED_ORIGINS with origins only and FRONTEND_WEBSITE_URL with the GitHub Pages repository path and hash. Local loopback proxies forward the HTTPS scheme. Keep temporary tunnel hostnames out of tracked files.

@@ -52,7 +52,7 @@ Route::prefix('v1')->group(function () {
 
         return response()->json([
             'status' => $database === 'connected' ? 'healthy' : 'degraded',
-            'app' => 'Laravel E-commerce API',
+            'app' => config('app.name'),
             'database' => $database,
             'timestamp' => now()->toISOString(),
         ], $database === 'connected' ? 200 : 503);
