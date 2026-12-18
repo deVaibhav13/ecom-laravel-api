@@ -156,7 +156,7 @@ class ProductDiscoveryTest extends TestCase
 
     public function test_admin_controls_category_order_and_inherited_visibility(): void
     {
-        $this->get('/admin/categories')->assertOk()->assertSee('Admin sign in');
+        $this->get('/admin/categories')->assertOk()->assertSee('Admin sign in')->assertHeaderMissing('Set-Cookie');
         $root = Category::create(['name' => 'Fashion', 'sort_order' => 2]);
         $other = Category::create(['name' => 'Accessories', 'sort_order' => 1]);
         $child = $this->product->category;
@@ -178,6 +178,6 @@ class ProductDiscoveryTest extends TestCase
         $this->getJson('/api/v1/products/shirt')->assertOk();
         $this->patchJson($url.$child->id, ['is_active' => false])->assertOk();
         $this->getJson('/api/v1/categories/fashion')->assertJsonCount(0, 'data.children');
-        $this->getJson('/api/v1/products?category=fashion')->assertJsonCount(0,'data');
+        $this->getJson('/api/v1/products?category=fashion')->assertJsonCount(0, 'data');
     }
 }

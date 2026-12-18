@@ -6,4 +6,7 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-Route::view('/admin/categories', 'admin.categories')->name('admin.categories');
+// This GET serves only the sign-in screen. Category data and writes require the admin API token.
+Route::view('/admin/categories', 'admin.categories')
+    ->withoutMiddleware('web')
+    ->name('admin.categories');
