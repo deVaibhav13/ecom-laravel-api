@@ -4,7 +4,7 @@ Use this guide for screen behavior and [API.md](API.md) for the endpoint table a
 
 ## First request in Postman
 
-1. Import [the collection](Marketplace.postman_collection.json) and [the environment](Marketplace.postman_environment.json). Select **Marketplace local**. Set baseUrl to your development or staging API, for example `http://127.0.0.1:8000/api/v1`, without a trailing slash. A backend with the December 18 returns and variant migrations is required.
+1. Import [the collection](postman/Marketplace.postman_collection.json) and [the environment](postman/Marketplace.postman_environment.json). Select **Marketplace local**. Set baseUrl to your development or staging API, for example `http://127.0.0.1:8000/api/v1`, without a trailing slash. A backend with the December 18 returns and variant migrations is required.
 2. Send **Public → Health → Health check**. Expect HTTP 200 and database connected. A 503 means the API cannot reach its database.
 3. Fill in local credentials from the table. Run the relevant login in **Authentication & profile**. Each login saves its own bearer token in the selected environment. Send **Current user** to check identity. Customer registration also saves a token. Vendor application requires approval before login.
 4. Select individual requests. **Do not run the whole collection.** It includes deletes, emails, account blocking, order cancellation and manual refund recording. Use disposable accounts and sample orders. Query parameters are unchecked examples. Enable only those you need.
