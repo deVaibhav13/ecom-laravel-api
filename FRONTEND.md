@@ -1,0 +1,145 @@
+# Marketplace frontend integration
+
+Use this guide for screen behavior and [API.md](API.md) for the endpoint table and request fields. The Postman files cover the website, vendor portal and admin portal. The API prefix is already included in baseUrl. All paths below are relative to it.
+
+## First request in Postman
+
+1. Import [the collection](Marketplace.postman_collection.json) and [the environment](Marketplace.postman_environment.json). Select **Marketplace local**. Set baseUrl to your development or staging API, for example `http://127.0.0.1:8000/api/v1`, without a trailing slash. A backend with the December 18 returns and variant migrations is required.
+2. Send **Public → Health → Health check**. Expect HTTP 200 and database connected. A 503 means the API cannot reach its database.
+3. Fill in local credentials from the table. Run the relevant login in **Authentication & profile**. Each login saves its own bearer token in the selected environment. Send **Current user** to check identity. Customer registration also saves a token. Vendor application requires approval before login.
+4. Select individual requests. **Do not run the whole collection.** It includes deletes, emails, account blocking, order cancellation and manual refund recording. Use disposable accounts and sample orders. Query parameters are unchecked examples. Enable only those you need.
+5. Keep passwords, reset links and tokens local. Share only the blank environment. If you switch servers or accounts, clear old tokens and IDs. Password recovery examples default to customerEmail. Substitute the appropriate email for another panel. Paste the entire signed verification link into signedVerificationUrl without editing it.
+
+| Postman folder | Login panel | User role | Local environment keys |
+| --- | --- | --- | --- |
+| Website | website | customer | customerEmail, customerPassword, customerToken |
+| Vendor | vendor | vendor | vendorEmail, vendorPassword, vendorToken |
+| Admin | admin | super_admin | adminEmail, adminPassword, adminToken |
+
+## Client setup
+
+Set the public frontend variable VITE_API_BASE_URL to the same baseUrl. Never bundle credentials. The example uses an in-memory token for one panel. Keep tokens separate across panels and clear private cached data on logout, session expiry or account change. For separate origins, allow your frontend origin and Authorization header on the backend. Postman success alone does not establish browser CORS support.
+
+```js
+const base = import.meta.env.VITE_API_BASE_URL.replace(/\/+$/, "");
+let token;
+
+async function api(path, { method = "GET", body, auth = true, file = false } = {}) {
+  const headers = { Accept: "application/json" };
+  if (auth && token) headers.Authorization = "Bearer " + token;
+  if (body !== undefined && !(body instanceof FormData)) {
+    headers["Content-Type"] = "application/json";
+    body = JSON.stringify(body);
+  }
+  const res = await fetch(base + path, { method, headers, body });
+  if (res.ok && file) return res.blob();
+  const data = res.status === 204 ? null : await res.json().catch(() => null);
+  if (!res.ok) {
+    if (res.status === 401 && auth) token = undefined;
+    throw Object.assign(new Error(data?.message || res.statusText), {
+      status: res.status, fields: data?.errors || {}
+    });
+  }
+  return data;
+}
+
+async function login(email, password, panel = "website") {
+  const session = await api("/auth/login", {
+    method: "POST", auth: false, body: { email, password, panel }
+  });
+  token = session.token;
+  return session.user;
+}
+```
+
+Login returns user and token at the root. GET /auth/me returns the user directly. PUT /profile returns user and message. For logout call POST /auth/logout and clear local session state. Changing a password ends other sessions. Resetting it ends all sessions. Implement /reset-password with email and token from the email link, and /email-verified with status success or invalid. Keep reset links out of logs.
+
+Most detail responses use data. Resource pages use data, links and meta. Direct paginators such as /returns and /admin/customers expose current_page and last_page at the root. Do not assume every response has a data property. Treat prices as decimal strings or numbers and format for display. Use server totals for payment.
+
+## Which identifier to send
+
+| Variable | Source and use |
+| --- | --- |
+| categoryId, categorySlug | GET /categories returns a nested tree. Use IDs for writes and slugs for public detail. |
+| productId, productSlug | GET /products or the selected option in data.variants. Public detail uses the slug. Cart, reviews and wishlist use the selected ID. |
+| cartItemId, addressId | data.items[].id from /cart and data[].id from /addresses. |
+| orderId | data.id from POST /orders. Use for customer and admin detail and invoices. order_number is for display. |
+| vendorOrderId | data.vendor_orders[].id on the parent or data[].id from /vendor/orders. Use for vendor detail/status and the admin vendor-orders segment. |
+| orderItemId | data.vendor_orders[].items[].id on order detail. Use for a return. |
+| vendorProfileId | data[].id from /admin/vendors. The nested user ID differs. |
+| customerId, returnId, reviewId | IDs from the corresponding lists. Inspect the selected row before changing status. |
+
+Postman saves common IDs after creation, including the first vendor part and first line after checkout. For multiple vendors or existing records, set IDs manually from the intended row. A failed request may leave earlier values in the environment.
+
+## Website walkthrough
+
+1. Browse GET /products with search, category slug, vendor_id, min_price, max_price, min_rating and sort. Sort examples include price_asc, price_desc, name and rating. GET /products/{slug} includes visible siblings when grouped. Change the displayed price, images, stock and product ID on option selection.
+2. Load /wishlist/ids for heart icons. POST /wishlist/{product}/move-to-cart returns a cart. After login POST /cart/merge once with guest items and show top-level warnings for skipped or reduced quantities. Replace local cart state with the returned data.
+3. Add a saved address. PATCH /addresses/{address}/default sets the default. Preview checkout again whenever address, cart or coupon changes.
+4. Disable submit during placement. On a timeout check order history before retrying. After success clear the cart cache and navigate to /account/orders/{id}.
+
+```js
+async function preview(productId, addressId, couponCode) {
+  const cart = await api("/cart/items", {
+    method: "POST", body: { product_id: productId, quantity: 1 }
+  });
+  if (!cart.data.summary.can_checkout) return { issues: cart.data.items };
+  return refreshQuote(addressId, couponCode);
+}
+
+async function refreshQuote(addressId, couponCode) {
+  const params = new URLSearchParams({ address_id: String(addressId) });
+  if (couponCode) params.set("coupon_code", couponCode);
+  return (await api("/checkout?" + params)).data;
+}
+
+async function placeOrder(quote) {
+  if (!quote.can_place_order) throw new Error("Check cart and address");
+  return (await api("/orders", { method: "POST", body: {
+    address_id: quote.address.id, payment_method: "cod", coupon_code: quote.coupon?.code
+  }})).data;
+}
+```
+
+The Postman order example omits coupon_code. If a coupon was previewed, add the same code to the order body. Render tracking per vendor part. Show cancellation only when can_cancel is true. GET /reviews/eligible lists delivered purchases eligible for reviews. Submit product_id and a rating from 1 to 5. Use /reviews/mine to edit or delete.
+
+**Returns** require a paid, delivered order. Submit one full line per request with order_item_id and reason. Display the amount returned by the server. Track requested, approved, rejected and refunded in GET /returns. Rejection is final. For partial refunds the order can still show paid.
+
+**Invoices** require authorization. Fetch the HTML as a blob on a user action, then display a link to open it. Release the URL when the link is removed. Use the browser print dialog for PDF output. Cancelled orders are excluded.
+
+```js
+async function attachInvoice(link, orderId, admin = false) {
+  const path = (admin ? "/admin" : "") + "/orders/" + orderId + "/invoice";
+  const url = URL.createObjectURL(await api(path, { file: true }));
+  link.href = url;
+  link.target = "_blank";
+  link.rel = "noopener";
+  return () => URL.revokeObjectURL(url);
+}
+```
+
+## Vendor portal
+
+- **Dashboard** uses /vendor/dashboard?range=7d. Plot daily_subtotals by date, show delivered_subtotal and customer_refunds separately, and show low_stock as a current count. These values do not represent payouts.
+- **Products** use /vendor/products. Each option is a separate product with the same variant_group, unique SKU, and distinct variant_size or variant_color. Send the group on edits. Use a fresh sku in Postman for each option. New listings require approval.
+- **Images** use POST /vendor/products/{product}/images. Append each file under images[] to FormData. Let the browser set the multipart boundary. Choose files manually in Postman. Up to five JPEG, PNG or WebP files per upload, 2 MB each.
+- **Orders** use /vendor/orders/counts for badges and /vendor/orders/{vendorOrderId} for details. Enable only allowed_next_statuses. Confirm, ship with tracking_number and carrier, then mark delivered. Cancellation requires reason and is available before shipment.
+- **Reviews** use /vendor/reviews and PUT or DELETE /vendor/reviews/{review}/reply. PUT takes reply up to 1,000 characters.
+
+## Admin portal
+
+| Screen | Integration |
+| --- | --- |
+| Dashboard and exports | GET /admin/dashboard and /admin/reports/{sales,products,vendors,customers,coupons,inventory}. Use range=custom with from and to in YYYY-MM-DD, up to 366 days. Inventory is current. JSON reports return data, summary and range. Fetch format=csv as a blob. |
+| Vendors and products | Approve or reject pending entries. Send reason on rejection. Use the vendor profile ID for applications. |
+| Categories and coupons | Manage /admin/categories and /admin/coupons. Coupon type is percent or fixed. Display server validation for codes and usage limits. |
+| Customers | Search /admin/customers with search and is_active=0 or 1. Detail returns data and orders. Confirm before blocking because active tokens are revoked. Reactivation requires a fresh login. |
+| Orders and invoices | Use parent ID for payment and invoice. Mark paid after COD collection. For fulfillment select a vendor part and use both IDs. |
+| Returns | PATCH /admin/returns/{id} with approved or rejected. After repayment outside the API, record refunded with a unique reference and optional restock. This endpoint records the payment only. |
+| Review moderation | PATCH /admin/reviews/{review}/status with published or hidden. Confirm before permanent deletion. |
+
+## Error handling and acceptance checks
+
+- **401** clear the session and request login. **403** show the account, approval or permission message. **404** refresh stale lists. **422** show errors by field and fall back to message, including invalid login. **429** respect Retry-After. For network failures and 5xx, avoid automatic retries of writes.
+- Test with separate accounts. Verify a pending vendor cannot enter the portal, two variants retain independent stock, and a second customer cannot open another invoice.
+- Complete a COD order, deliver each part, record payment and request one return. Check the refund on the invoice and dashboard. Confirm blocked customers lose access. Use only a disposable test environment.
