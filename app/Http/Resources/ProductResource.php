@@ -39,7 +39,7 @@ class ProductResource extends JsonResource
             ]),
 
             // Only for logged-in vendor/admin (not on public routes)
-            $this->mergeWhen($request->user() !== null, [
+            $this->mergeWhen($request->user()?->isSuperAdmin() || ($request->user()?->isVendor() && $request->user()->id === $this->vendor_id), [
                 'sku' => $this->sku,
                 'status' => $this->status->value,
                 'rejection_reason' => $this->rejection_reason,

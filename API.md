@@ -47,6 +47,14 @@ Most resources use a data wrapper. Check page and pagination links on lists. Log
 
 Upload 1–5 images per request, up to eight per product. Each file must be at most 2 MB, 12 megapixels and 10,000 pixels per side. New images are resized proportionally to fit 1600 × 1600 and encoded as WebP. A successful upload returns HTTP 201 with data[] containing id, url, is_primary and sort_order. Use the numeric id to promote or delete. Use the returned public URL directly to display the file. It includes a separate UUID. GET returns image/webp with an ETag and one day of browser caching. Matching If-None-Match receives 304. Gallery removal preserves bytes referenced by order history.
 
+## Browsing history and recommendations
+
+GET /recently-viewed returns the signed-in customer's newest distinct visible products first. The account retains at most 20 product IDs until removed, cleared or displaced. POST /recently-viewed with `{"product_id":12}` records one visible product or moves it to the front. A missing or hidden ID returns 404. DELETE /recently-viewed/{product} removes one product ID. DELETE /recently-viewed clears this account's history. Successful writes return 204 with an empty body. Public detail requests do not record views.
+
+GET /products/{slug}/recommendations is public. It matches the same category, excludes the source and its same-vendor variant group, and sorts by closest price. An unavailable source returns 404. GET /recommendations requires a customer bearer token. It excludes recently viewed and wishlisted IDs and prioritizes categories from visible products in those two lists. Other categories fill remaining slots. An empty profile gets catalog-wide results. Both endpoints require visible, in-stock candidates and use rating average, rating count and descending ID as tie-breakers.
+
+All three lists accept optional integer limit from 1 to 20 (invalid values return 422). Defaults are 20 for history and 8 for suggestions. Responses use the catalog product card shape in `{"data":[]}` without pagination. Customer-only routes return 401 without authentication and 403 for the wrong role.
+
 ## Route reference
 
 The last column lists controller actions and request fields from form requests where available. Fields may be optional or conditional. For confirmed passwords also send password_confirmation.
@@ -159,3 +167,9 @@ The last column lists controller actions and request fields from form requests w
 | `DELETE /api/v1/wishlist/{product}` | customer | WishlistController@destroy |
 | `POST /api/v1/wishlist/{product}/move-to-cart` | customer | WishlistController@moveToCart |
 | `GET /api/v1/images/{image}` | public | ImageController · UUID from the image URL |
+| `GET /api/v1/recently-viewed` | customer | RecentlyViewedController@index · limit |
+| `POST /api/v1/recently-viewed` | customer | RecentlyViewedController@store · product_id |
+| `DELETE /api/v1/recently-viewed/{product}` | customer | RecentlyViewedController@destroy |
+| `DELETE /api/v1/recently-viewed` | customer | RecentlyViewedController@clear |
+| `GET /api/v1/products/{slug}/recommendations` | public | RecommendationController@related · limit |
+| `GET /api/v1/recommendations` | customer | RecommendationController@personalized · limit |

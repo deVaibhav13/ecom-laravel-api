@@ -118,6 +118,40 @@ async function attachInvoice(link, orderId, admin = false) {
 }
 ```
 
+## Recently viewed and recommendations
+
+**Product page.** After a successful detail load, use the selected option's actual ID and slug. Record once per intentional page visit or option selection, never on card renders or prefetch. The public related list also works for guests. Keep suggestions independent of product loading and hide empty sections.
+
+```js
+async function onProductOpened(product, isCustomer) {
+  const slug = encodeURIComponent(product.slug);
+  const [related, recorded] = await Promise.allSettled([
+    api("/products/" + slug + "/recommendations?limit=6", { auth: false }),
+    isCustomer ? api("/recently-viewed", {
+      method: "POST", body: { product_id: product.id }
+    }) : Promise.resolve()
+  ]);
+  return {
+    related: related.status === "fulfilled" ? related.value.data : [],
+    refreshHistory: isCustomer && recorded.status === "fulfilled"
+  };
+}
+
+async function removeRecent(productId) {
+  await api("/recently-viewed/" + productId, { method: "DELETE" });
+}
+
+async function clearHistory() {
+  await api("/recently-viewed", { method: "DELETE" });
+}
+```
+
+**Home and account.** For signed-in customers fetch GET /recently-viewed?limit=12 and GET /recommendations?limit=8 independently. Render data[] as product cards using id, slug, name, image, price and in_stock. History can include out-of-stock products. Suggestions only include available stock. Use product IDs for removal. Confirm before clearing all history. Writes return 204, so skip JSON parsing. Refresh both lists after history changes and refresh suggestions after wishlist changes. Clearing history leaves wishlist-based suggestions active.
+
+**Privacy.** Scope cached lists to the signed-in user and clear on logout. Guest history is optional browser-local state. No guest identifiers or automatic history merge are provided. Guests can use related products without signing in.
+
+**Postman.** Set productId and productSlug from the same public product. Try Public → Recommendations, then sign in as Website and open Customer → Recently viewed and Customer → Recommendations. Record A, B, A and verify A appears once ahead of B. Remove A, clear history and check the empty list.
+
 ## Vendor portal
 
 - **Dashboard** uses /vendor/dashboard?range=7d. Plot daily_subtotals by date, show delivered_subtotal and customer_refunds separately, and show low_stock as a current count. These values do not represent payouts.

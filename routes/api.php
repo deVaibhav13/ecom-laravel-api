@@ -21,6 +21,8 @@ use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\PasswordResetController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProfileController;
+use App\Http\Controllers\Api\V1\RecentlyViewedController;
+use App\Http\Controllers\Api\V1\RecommendationController;
 use App\Http\Controllers\Api\V1\ReturnController;
 use App\Http\Controllers\Api\V1\ReviewController;
 use App\Http\Controllers\Api\V1\Vendor\DashboardController;
@@ -80,6 +82,7 @@ Route::prefix('v1')->group(function () {
     Route::get('categories/{slug}', [CategoryController::class, 'show']);
     Route::get('products', [ProductController::class, 'index']);
     Route::get('products/{slug}', [ProductController::class, 'show']);
+    Route::get('products/{slug}/recommendations', [RecommendationController::class, 'related']);
     Route::get('products/{slug}/reviews', [ReviewController::class, 'forProduct']);
 
     // Any logged-in user: own profile
@@ -111,6 +114,12 @@ Route::prefix('v1')->group(function () {
         Route::get('orders/{order}/invoice', [InvoiceController::class, 'show'])->whereNumber('order');
         Route::get('orders/{order}', [OrderController::class, 'show']);
         Route::post('orders/{order}/cancel', [OrderController::class, 'cancel']);
+
+        Route::get('recommendations', [RecommendationController::class, 'personalized']);
+        Route::get('recently-viewed', [RecentlyViewedController::class, 'index']);
+        Route::post('recently-viewed', [RecentlyViewedController::class, 'store']);
+        Route::delete('recently-viewed/{product}', [RecentlyViewedController::class, 'destroy'])->whereNumber('product');
+        Route::delete('recently-viewed', [RecentlyViewedController::class, 'clear']);
 
         Route::get('wishlist', [WishlistController::class, 'index']);
         Route::get('wishlist/ids', [WishlistController::class, 'ids']);

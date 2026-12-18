@@ -256,6 +256,45 @@
               }
             }
           ]
+        },
+        {
+          "name": "Recommendations",
+          "item": [
+            {
+              "name": "GET · Related products",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/products/{{productSlug}}/recommendations",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "products",
+                    "{{productSlug}}",
+                    "recommendations"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "8",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "GET /api/v1/products/{slug}/recommendations · Related products"
+              }
+            }
+          ]
         }
       ]
     },
@@ -2544,6 +2583,204 @@
                   ]
                 },
                 "description": "POST /api/v1/wishlist/{product}/move-to-cart · customer · WishlistController@moveToCart"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Recently viewed",
+          "item": [
+            {
+              "name": "POST · Record selected product",
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{customerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/recently-viewed",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "recently-viewed"
+                  ]
+                },
+                "description": "POST /api/v1/recently-viewed · Record selected product",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"product_id\":\"{{productId}}\"}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET · List recent products",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{customerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/recently-viewed",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "recently-viewed"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "8",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "GET /api/v1/recently-viewed · List recent products"
+              }
+            },
+            {
+              "name": "DELETE · Remove selected product",
+              "request": {
+                "method": "DELETE",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{customerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/recently-viewed/{{productId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "recently-viewed",
+                    "{{productId}}"
+                  ]
+                },
+                "description": "DELETE /api/v1/recently-viewed/{product} · Remove selected product"
+              }
+            },
+            {
+              "name": "DELETE · Clear my history",
+              "request": {
+                "method": "DELETE",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{customerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/recently-viewed",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "recently-viewed"
+                  ]
+                },
+                "description": "DELETE /api/v1/recently-viewed · Clear my history"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Recommendations",
+          "item": [
+            {
+              "name": "GET · For you",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{customerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/recommendations",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "recommendations"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "8",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "GET /api/v1/recommendations · For you"
               }
             }
           ]
