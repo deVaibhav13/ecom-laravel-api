@@ -17,7 +17,7 @@ class Product extends Model
     protected $with = ['images'];
 
     protected $fillable = [
-        'vendor_id', 'category_id', 'name', 'sku', 'description',
+        'variant_group', 'variant_size', 'variant_color', 'vendor_id', 'category_id', 'name', 'sku', 'description',
         'price', 'compare_at_price', 'stock', 'status',
         'rejection_reason', 'is_active',
     ];
@@ -53,10 +53,15 @@ class Product extends Model
         $i = 2;
 
         while (static::withTrashed()->where('slug', $slug)->exists()) {
-            $slug = $base . '-' . $i++;
+            $slug = $base.'-'.$i++;
         }
 
         return $slug;
+    }
+
+    public function variantLabel(): ?string
+    {
+        return $this->variant_group === null ? null : trim($this->variant_size.' '.$this->variant_color);
     }
 
     public function vendor(): BelongsTo

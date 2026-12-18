@@ -11,6 +11,7 @@ use App\Models\User;
 class CartService
 {
     public const MAX_LINES = 50;
+
     public const MAX_QUANTITY = 100;
 
     // Can customers buy this product right now?
@@ -28,7 +29,7 @@ class CartService
     public function stockError(Product $product, int $quantity): ?string
     {
         if ($quantity > self::MAX_QUANTITY) {
-            return 'You can add at most ' . self::MAX_QUANTITY . ' units of one product.';
+            return 'You can add at most '.self::MAX_QUANTITY.' units of one product.';
         }
 
         if ($product->stock <= 0) {
@@ -36,7 +37,7 @@ class CartService
         }
 
         if ($quantity > $product->stock) {
-            return 'Only ' . $product->stock . ' unit(s) of this product are in stock.';
+            return 'Only '.$product->stock.' unit(s) of this product are in stock.';
         }
 
         return null;
@@ -82,6 +83,7 @@ class CartService
 
             if (! $product) {
                 $item->delete();
+
                 continue;
             }
 
@@ -101,7 +103,7 @@ class CartService
                 'id' => $item->id,
                 'product_id' => $product->id,
                 'quantity' => $item->quantity,
-                'unit_price' => $this->money($unitCents),
+                'variant' => $product->variantLabel(), 'unit_price' => $this->money($unitCents),
                 'line_total' => $this->money($lineCents),
                 'issue' => $issue,
                 'product' => [

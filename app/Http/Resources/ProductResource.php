@@ -14,6 +14,8 @@ class ProductResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->name,
+            'variant_group' => $this->variant_group, 'variant_size' => $this->variant_size, 'variant_color' => $this->variant_color,
+            'variants' => $this->whenLoaded('variants', fn () => self::collection($this->variants)),
             'slug' => $this->slug,
             'description' => $this->description,
             'price' => $this->price,

@@ -15,9 +15,7 @@ use Illuminate\Validation\ValidationException;
 
 class OrderService
 {
-    public function __construct(private CartService $cart, private CouponService $coupons)
-    {
-    }
+    public function __construct(private CartService $cart, private CouponService $coupons) {}
 
     public function money(int $cents): string
     {
@@ -87,11 +85,11 @@ class OrderService
                 $product = $products->get($cartItem->product_id);
 
                 if (! $product || ! $this->cart->isAvailable($product)) {
-                    $problems[] = ($product ? $product->name : 'A product in your cart') . ' is no longer available.';
+                    $problems[] = ($product ? $product->name : 'A product in your cart').' is no longer available.';
                 } elseif ($product->stock <= 0) {
-                    $problems[] = $product->name . ' is out of stock.';
+                    $problems[] = $product->name.' is out of stock.';
                 } elseif ($product->stock < $cartItem->quantity) {
-                    $problems[] = 'Only ' . $product->stock . ' unit(s) of ' . $product->name . ' are in stock.';
+                    $problems[] = 'Only '.$product->stock.' unit(s) of '.$product->name.' are in stock.';
                 }
             }
 
@@ -181,7 +179,7 @@ class OrderService
                         'vendor_id' => $vendorId,
                         'product_id' => $product->id,
                         'product_name' => $product->name,
-                        'product_sku' => $product->sku,
+                        'variant' => $product->variantLabel(), 'product_sku' => $product->sku,
                         'image_path' => $product->images->first()?->path,
                         'unit_price' => $this->money($unit),
                         'quantity' => $quantity,

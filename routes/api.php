@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AddressController;
 use App\Http\Controllers\Api\V1\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Api\V1\Admin\CouponController as AdminCouponController;
+use App\Http\Controllers\Api\V1\Admin\CustomerController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Api\V1\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Api\V1\Admin\ProductController as AdminProductController;
@@ -14,16 +15,20 @@ use App\Http\Controllers\Api\V1\CartController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\CheckoutController;
 use App\Http\Controllers\Api\V1\EmailVerificationController;
+use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\PasswordResetController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProfileController;
+use App\Http\Controllers\Api\V1\ReturnController;
 use App\Http\Controllers\Api\V1\ReviewController;
+use App\Http\Controllers\Api\V1\Vendor\DashboardController;
 use App\Http\Controllers\Api\V1\Vendor\OrderController as VendorOrderController;
 use App\Http\Controllers\Api\V1\Vendor\ProductController as VendorProductController;
 use App\Http\Controllers\Api\V1\Vendor\ProductImageController as VendorProductImageController;
 use App\Http\Controllers\Api\V1\Vendor\ReviewController as VendorReviewController;
 use App\Http\Controllers\Api\V1\WishlistController;
+use App\Http\Middleware\EnsureActiveAccount;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
@@ -60,7 +65,7 @@ Route::prefix('v1')->group(function () {
             ->middleware('throttle:10,1')
             ->name('verification.verify');
 
-        Route::middleware('auth:sanctum')->group(function () {
+        Route::middleware(['auth:sanctum', EnsureActiveAccount::class])->group(function () {
             Route::post('logout', [AuthController::class, 'logout']);
             Route::get('me', [AuthController::class, 'me']);
             Route::post('email/resend', [EmailVerificationController::class, 'resend'])->middleware('throttle:3,1');
@@ -75,13 +80,15 @@ Route::prefix('v1')->group(function () {
     Route::get('products/{slug}/reviews', [ReviewController::class, 'forProduct']);
 
     // Any logged-in user: own profile
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware(['auth:sanctum', EnsureActiveAccount::class])->group(function () {
         Route::put('profile', [ProfileController::class, 'update']);
         Route::put('profile/password', [ProfileController::class, 'changePassword']);
     });
 
     // Customers: address book, cart, checkout and orders
-    Route::middleware(['auth:sanctum', 'role:customer'])->group(function () {
+    Route::middleware(['auth:sanctum', EnsureActiveAccount::class, 'role:customer'])->group(function () {
+        Route::get('returns', [ReturnController::class, 'index']);
+        Route::post('returns', [ReturnController::class, 'store']);
         Route::apiResource('addresses', AddressController::class);
         Route::patch('addresses/{address}/default', [AddressController::class, 'setDefault']);
 
@@ -98,6 +105,7 @@ Route::prefix('v1')->group(function () {
 
         Route::get('orders', [OrderController::class, 'index']);
         Route::post('orders', [OrderController::class, 'store']);
+        Route::get('orders/{order}/invoice', [InvoiceController::class, 'show'])->whereNumber('order');
         Route::get('orders/{order}', [OrderController::class, 'show']);
         Route::post('orders/{order}/cancel', [OrderController::class, 'cancel']);
 
@@ -115,9 +123,10 @@ Route::prefix('v1')->group(function () {
     });
 
     // Vendor (approved vendors only)
-    Route::middleware(['auth:sanctum', 'role:vendor', 'vendor.approved'])
+    Route::middleware(['auth:sanctum', EnsureActiveAccount::class, 'role:vendor', 'vendor.approved'])
         ->prefix('vendor')
         ->group(function () {
+            Route::get('dashboard', [DashboardController::class, 'index']);
             Route::apiResource('products', VendorProductController::class);
 
             Route::post('products/{product}/images', [VendorProductImageController::class, 'store']);
@@ -135,9 +144,14 @@ Route::prefix('v1')->group(function () {
         });
 
     // Super admin
-    Route::middleware(['auth:sanctum', 'role:super_admin'])
+    Route::middleware(['auth:sanctum', EnsureActiveAccount::class, 'role:super_admin'])
         ->prefix('admin')
         ->group(function () {
+            Route::get('returns', [ReturnController::class, 'index']);
+            Route::patch('returns/{id}', [ReturnController::class, 'update'])->whereNumber('id');
+            Route::get('customers', [CustomerController::class, 'index']);
+            Route::get('customers/{customer}', [CustomerController::class, 'show'])->whereNumber('customer');
+            Route::patch('customers/{customer}/status', [CustomerController::class, 'update'])->whereNumber('customer');
             Route::get('vendors', [VendorController::class, 'index']);
             Route::get('vendors/{vendor}', [VendorController::class, 'show']);
             Route::patch('vendors/{vendor}/approve', [VendorController::class, 'approve']);
@@ -151,6 +165,7 @@ Route::prefix('v1')->group(function () {
             Route::patch('products/{product}/reject', [AdminProductController::class, 'reject']);
 
             Route::get('orders', [AdminOrderController::class, 'index']);
+            Route::get('orders/{order}/invoice', [InvoiceController::class, 'show'])->whereNumber('order');
             Route::get('orders/{order}', [AdminOrderController::class, 'show']);
             Route::patch('orders/{order}/payment', [AdminOrderController::class, 'updatePayment']);
             Route::patch('orders/{order}/vendor-orders/{vendorOrder}/status', [AdminOrderController::class, 'updateVendorOrderStatus']);

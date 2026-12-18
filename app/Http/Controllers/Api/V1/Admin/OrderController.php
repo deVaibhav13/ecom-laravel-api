@@ -12,12 +12,11 @@ use App\Models\VendorOrder;
 use App\Services\OrderFulfillmentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class OrderController extends Controller
 {
-    public function __construct(private OrderFulfillmentService $fulfillment)
-    {
-    }
+    public function __construct(private OrderFulfillmentService $fulfillment) {}
 
     private function detail(string $id): Order
     {
@@ -67,25 +66,28 @@ class OrderController extends Controller
             'payment_status' => ['required', 'in:pending,paid'],
         ]);
 
-        $found = Order::findOrFail($order);
+        return DB::transaction(function () use ($order, $data) {
+            $found = Order::lockForUpdate()->findOrFail($order);
+            abort_if(DB::table('order_returns')->whereIn('order_item_id', $found->items()->select('id'))->where('status', '!=', 'rejected')->exists(), 422, 'Order has returns.');
 
-        if ($data['payment_status'] === 'paid' && $found->status === OrderStatus::Cancelled) {
-            $message = 'A cancelled order cannot be marked as paid.';
+            if ($data['payment_status'] === 'paid' && $found->status === OrderStatus::Cancelled) {
+                $message = 'A cancelled order cannot be marked as paid.';
 
-            return response()->json([
-                'message' => $message,
-                'errors' => ['payment_status' => [$message]],
-            ], 422);
-        }
+                return response()->json([
+                    'message' => $message,
+                    'errors' => ['payment_status' => [$message]],
+                ], 422);
+            }
 
-        $paid = $data['payment_status'] === 'paid';
+            $paid = $data['payment_status'] === 'paid';
 
-        $found->update([
-            'payment_status' => $paid ? PaymentStatus::Paid : PaymentStatus::Pending,
-            'paid_at' => $paid ? now() : null,
-        ]);
+            $found->update([
+                'payment_status' => $paid ? PaymentStatus::Paid : PaymentStatus::Pending,
+                'paid_at' => $paid ? now() : null,
+            ]);
 
-        return new OrderResource($this->detail($order));
+            return new OrderResource($this->detail($order));
+        });
     }
 
     // The admin can move any vendor's part of an order (same rules as the vendor)

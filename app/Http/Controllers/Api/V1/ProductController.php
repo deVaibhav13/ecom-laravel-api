@@ -48,6 +48,10 @@ class ProductController extends Controller
             ->where('slug', $slug)
             ->firstOrFail();
 
+        if ($product->variant_group !== null) {
+            $product->setRelation('variants', Product::visible()->where('vendor_id', $product->vendor_id)->where('variant_group', $product->variant_group)->orderBy('id')->get());
+        }
+
         return new ProductResource($product);
     }
 }

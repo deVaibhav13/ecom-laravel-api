@@ -14,7 +14,7 @@ class OrderItemResource extends JsonResource
             'id' => $this->id,
             'product_id' => $this->product_id,
             'name' => $this->product_name,
-            'sku' => $this->product_sku,
+            'variant' => $this->variant, 'sku' => $this->product_sku,
             'image' => $this->image_path
                 ? Storage::disk(config('media.disk'))->url($this->image_path)
                 : null,

@@ -19,6 +19,9 @@ class UpdateProductRequest extends FormRequest
         $product = Product::where('vendor_id', $this->user()->id)->find($productId);
 
         return [
+            'variant_group' => ['nullable', 'required_with:variant_size,variant_color', 'string', 'max:80'],
+            'variant_size' => ['nullable', 'string', 'max:40'],
+            'variant_color' => ['nullable', 'string', 'max:40'],
             'category_id' => ['sometimes', 'required', 'integer', Rule::exists('categories', 'id')->where('is_active', true)],
             'name' => ['sometimes', 'required', 'string', 'max:255'],
             'sku' => [
