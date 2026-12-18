@@ -13,7 +13,7 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Fauiex Technologies Private Limited'),
+    'name' => env('APP_NAME', 'Fauiex Cart'),
 
     /*
     |--------------------------------------------------------------------------
