@@ -20,8 +20,8 @@ class CategoryController extends Controller
             ->when($request->filled('parent_id'), fn ($q) => $q->where('parent_id', $request->parent_id))
             ->when($request->has('is_active'), fn ($q) => $q->where('is_active', $request->boolean('is_active')))
             ->orderBy('sort_order')
-            ->orderBy('name')
-            ->paginate($request->integer('per_page', 15));
+            ->orderBy('name')->orderBy('id')
+            ->paginate(max(1, min(100, $request->integer('per_page', 15))))->withQueryString();
 
         return CategoryResource::collection($categories);
     }
@@ -30,7 +30,7 @@ class CategoryController extends Controller
     {
         $category = Category::create($request->validated());
 
-        return (new CategoryResource($category->load('parent')))
+        return (new CategoryResource($category->refresh()->load('parent')))
             ->response()
             ->setStatusCode(201);
     }

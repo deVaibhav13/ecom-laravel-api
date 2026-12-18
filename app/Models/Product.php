@@ -89,7 +89,7 @@ class Product extends Model
         return $query
             ->where('status', ProductStatus::Active->value)
             ->where('is_active', true)
-            ->whereHas('category', fn ($q) => $q->where('is_active', true))
+            ->whereIntegerInRaw('products.category_id', Category::visibleIds())
             ->whereHas('vendor', fn ($q) => $q
                 ->where('is_active', true)
                 ->whereHas('vendorProfile', fn ($p) => $p->where('status', VendorStatus::Approved->value)));

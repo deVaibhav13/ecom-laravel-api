@@ -15,7 +15,7 @@ Laravel 13 with Sanctum. Find the endpoint in `routes/api.php` under `/api/v1`, 
 | Orders | OrderController calls OrderService for placement and customer cancellation. Vendor/OrderController and Admin/OrderController share OrderFulfillmentService. Admin updates payment separately. |
 | Reviews | ReviewService checks delivered purchases and aggregates published ratings. ReviewController handles customer submissions, Vendor/ReviewController handles replies, Admin/ReviewController moderates. |
 | Analytics | Admin/DashboardController and Admin/ReportController use ReportService and `app/Support/ReportRange.php`. JSON and CSV reports cover sales, products, vendors, customers, coupons and inventory. |
-| Mail and UI | `app/Notifications`, `app/Support/Notifier.php` and FrontendUrl handle messages and links. `config/frontend.php` points to website, vendor and admin clients. Only a welcome page is served by `routes/web.php`. |
+| Mail and UI | `app/Notifications`, `app/Support/Notifier.php` and FrontendUrl handle messages and links. `config/frontend.php` points to website, vendor and admin clients. The Laravel /admin/categories Blade page uses the super-admin bearer API for sorting and visibility. Category::visibleIds resolves active ancestors once per request. Hidden branches stay out of product feeds and checkout. |
 
 ## Order rules to preserve
 

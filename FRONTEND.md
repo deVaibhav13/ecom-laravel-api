@@ -218,6 +218,10 @@ async function clearHistory() {
 - **Orders** use /vendor/orders/counts for badges and /vendor/orders/{vendorOrderId} for details. Enable only allowed_next_statuses. Confirm, ship with tracking_number and carrier, then mark delivered. Cancellation requires reason and is available before shipment.
 - **Reviews** use /vendor/reviews and PUT or DELETE /vendor/reviews/{review}/reply. PUT takes reply up to 1,000 characters.
 
+## Category controls
+
+Open /admin/categories on the Laravel origin to sign in as a super admin. The page uses the existing bearer API. For a separate panel, load all pages of GET /admin/categories and group by parent_id. PATCH /admin/categories/{category} with only the field being changed, for example {"sort_order":2}, {"is_active":false} or {"is_active":true}. Lower numbers appear first. Use is_active for the switch and is_visible for the storefront status. Hiding a parent preserves each child setting. Refresh the category tree and cached catalog after changes.
+
 ## Admin portal
 
 | Screen | Integration |

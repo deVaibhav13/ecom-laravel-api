@@ -20,7 +20,7 @@ class CartService
         return ! $product->trashed()
             && $product->status === ProductStatus::Active
             && (bool) $product->is_active
-            && (bool) $product->category?->is_active
+            && (bool) $product->category?->isVisible()
             && (bool) $product->vendor?->is_active
             && $product->vendor?->vendorProfile?->status === VendorStatus::Approved;
     }

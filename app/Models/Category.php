@@ -43,7 +43,7 @@ class Category extends Model
         while (static::where('slug', $slug)
             ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
             ->exists()) {
-            $slug = $base . '-' . $i++;
+            $slug = $base.'-'.$i++;
         }
 
         return $slug;
@@ -71,7 +71,33 @@ class Category extends Model
 
     public function scopeActive($query)
     {
-        return $query->where('is_active', true);
+        return $query->whereIntegerInRaw('categories.id', static::visibleIds());
+    }
+
+    /** @return list<int> */
+    public static function visibleIds(): array
+    {
+        $attributes = request()->attributes;
+        if (! $attributes->has('catalog.visible_categories')) {
+            $children = static::query()->where('is_active', true)->get(['id', 'parent_id'])->groupBy('parent_id');
+            $queue = $children->get('', collect())->pluck('id')->all();
+            $visible = [];
+            while ($queue) {
+                $id = array_pop($queue);
+                $visible[$id] = true;
+                foreach ($children->get($id, []) as $child) {
+                    $queue[] = $child->id;
+                }
+            }
+            $attributes->set('catalog.visible_categories', $visible);
+        }
+
+        return array_keys($attributes->get('catalog.visible_categories'));
+    }
+
+    public function isVisible(): bool
+    {
+        return $this->is_active && in_array($this->id, static::visibleIds(), true);
     }
 
     public function descendantIds(): array

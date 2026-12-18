@@ -27,7 +27,7 @@ class StoreCategoryRequest extends FormRequest
             'description' => ['nullable', 'string', 'max:2000'],
             'image' => ['nullable', 'string', 'max:500'],
             'is_active' => ['sometimes', 'boolean'],
-            'sort_order' => ['sometimes', 'integer', 'min:0'],
+            'sort_order' => ['sometimes', 'integer', 'between:0,2147483647'],
         ];
     }
 }

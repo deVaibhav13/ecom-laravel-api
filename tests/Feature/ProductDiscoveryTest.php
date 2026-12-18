@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -151,5 +152,32 @@ class ProductDiscoveryTest extends TestCase
         $this->getJson('/api/v1/products/shirt')->assertOk()->assertJsonPath('data.is_new', true);
         $this->actingAs(User::factory()->create(['role' => 'super_admin', 'is_active' => true]))
             ->putJson('/api/v1/admin/settings/latest-arrivals', ['duration_days' => 30])->assertStatus(503);
+    }
+
+    public function test_admin_controls_category_order_and_inherited_visibility(): void
+    {
+        $this->get('/admin/categories')->assertOk()->assertSee('Admin sign in');
+        $root = Category::create(['name' => 'Fashion', 'sort_order' => 2]);
+        $other = Category::create(['name' => 'Accessories', 'sort_order' => 1]);
+        $child = $this->product->category;
+        $child->update(['parent_id' => $root->id]);
+        $url = '/api/v1/admin/categories/';
+        $this->actingAs($this->buyer)->patchJson($url.$root->id, ['is_active' => false])->assertForbidden();
+        $this->actingAs($this->seller)->patchJson($url.$root->id, ['sort_order' => 0])->assertForbidden();
+        $admin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
+        $this->actingAs($admin)->patchJson($url.$root->id, ['sort_order' => -1])->assertUnprocessable();
+        $this->patchJson($url.$root->id, ['sort_order' => 0])->assertOk();
+        $this->getJson('/api/v1/categories')->assertJsonPath('data.0.id', $root->id);
+        $this->patchJson($url.$root->id, ['is_active' => false])->assertOk();
+        $this->getJson($url.$child->id)->assertJsonPath('data.is_active', true)->assertJsonPath('data.is_visible', false);
+        $this->getJson('/api/v1/categories/clothes')->assertNotFound();
+        $this->getJson('/api/v1/products/shirt')->assertNotFound();
+        $this->getJson('/api/v1/latest-arrivals')->assertJsonCount(0, 'data');
+        $this->actingAs($this->buyer)->postJson('/api/v1/cart/items', ['product_id' => $this->product->id, 'quantity' => 1])->assertUnprocessable();
+        $this->actingAs($admin)->patchJson($url.$root->id, ['is_active' => true])->assertOk();
+        $this->getJson('/api/v1/products/shirt')->assertOk();
+        $this->patchJson($url.$child->id, ['is_active' => false])->assertOk();
+        $this->getJson('/api/v1/categories/fashion')->assertJsonCount(0, 'data.children');
+        $this->getJson('/api/v1/products?category=fashion')->assertJsonCount(0,'data');
     }
 }

@@ -61,6 +61,10 @@ GET /latest-arrivals is public. Optional query fields are category (slug includi
 
 Super admins can read GET /admin/settings/latest-arrivals or send PUT to the same path with `{"duration_days":7}`. Both return `{"data":{"duration_days":7}}` for a seven-day window. The default is 14 days. Only whole numbers from 1 to 365 are valid. Invalid input returns 422. Changes apply to subsequent requests.
 
+## Category administration
+
+Super admins can PATCH /admin/categories/{category} with {"sort_order":1} or {"is_active":false}. Send true to show again. Lower numbers come first within each parent and ties use name. The stored is_active flag is independent of the computed is_visible value, which also requires every ancestor to be active. GET /admin/categories includes hidden entries and accepts search, parent_id, is_active, page and per_page (up to 100).
+
 ## Route reference
 
 The last column lists controller actions and request fields from form requests where available. Fields may be optional or conditional. For confirmed passwords also send password_confirmation.
