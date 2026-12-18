@@ -295,6 +295,52 @@
               }
             }
           ]
+        },
+        {
+          "name": "Latest arrivals",
+          "item": [
+            {
+              "name": "GET · Newest products with NEW badge",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{baseUrl}}/latest-arrivals?per_page=8",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "latest-arrivals"
+                  ],
+                  "query": [
+                    {
+                      "key": "per_page",
+                      "value": "8"
+                    },
+                    {
+                      "key": "category",
+                      "value": "{{categorySlug}}",
+                      "disabled": true
+                    },
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "description": "GET /api/v1/latest-arrivals · Newest products with NEW badge"
+              }
+            }
+          ]
         }
       ]
     },
@@ -5828,6 +5874,92 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"reason\": \"Please correct application details\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Latest arrivals",
+          "item": [
+            {
+              "name": "GET · Read duration",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{baseUrl}}/admin/settings/latest-arrivals",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "settings",
+                    "latest-arrivals"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "description": "GET /api/v1/admin/settings/latest-arrivals · Read duration"
+              }
+            },
+            {
+              "name": "PUT · Set duration in days (1–365)",
+              "request": {
+                "method": "PUT",
+                "url": {
+                  "raw": "{{baseUrl}}/admin/settings/latest-arrivals",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "settings",
+                    "latest-arrivals"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "description": "PUT /api/v1/admin/settings/latest-arrivals · Set duration in days (1–365)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"duration_days\": 14}",
                   "options": {
                     "raw": {
                       "language": "json"

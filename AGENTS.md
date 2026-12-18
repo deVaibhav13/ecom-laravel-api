@@ -43,6 +43,8 @@ Read `API.md` for the operation table, role requirements and workflow examples. 
 - Product discovery uses RecentlyViewedController (explicit customer POST, newest 20 distinct IDs in recent_product_views, remove or clear) and RecommendationController (public related by slug and customer suggestions from views and wishlist). Product::visible and ProductResource govern catalog access and card fields. Keep public detail reads side-effect free. See ProductDiscoveryTest for ordering, isolation, filtering and fallback.
 - After route changes update API.md, FRONTEND.md, postman/Marketplace.postman_collection.json and rebuild Marketplace-Frontend.zip with both guides and both postman/ files. ApiDocumentationTest checks the guide against the route list.
 
+- Latest arrivals use GET /api/v1/latest-arrivals and super-admin GET/PUT /api/v1/admin/settings/latest-arrivals. Apply the create_arrival_settings_table migration before serving product responses. ArrivalWindow shares the creation cutoff across the feed and ProductResource.is_new once per request. Default 14 days, valid 1–365. ProductDiscoveryTest covers expiration and permissions.
+
 ## Verification
 
 Run `php artisan route:list --path=api --except-vendor` and `vendor/bin/phpunit --do-not-cache-result`. MarketplaceTest covers all five functional modules and ApiDocumentationTest compares the guide against registered methods and paths. PHPUnit specifies in-memory SQLite. Use an isolated MySQL test database for locking behavior. Never point migration or reset tests at user data.

@@ -102,6 +102,44 @@ class ProductDiscoveryTest extends TestCase
         $this->postJson('/api/v1/wishlist', ['product_id' => $this->product->id])->assertSuccessful();
         $this->getJson($url.'?limit=1')->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $match->id);
         $this->getJson($url.'?limit=0')->assertUnprocessable();
-        $this->actingAs(User::factory()->create()->refresh())->getJson($url)->assertJsonPath('data.0.id',$fallback->id);
+        $this->actingAs(User::factory()->create()->refresh())->getJson($url)->assertJsonPath('data.0.id', $fallback->id);
+    }
+
+    public function test_latest_arrivals_and_badges_share_creation_cutoff(): void
+    {
+        $this->freezeSecond();
+        $this->product->forceFill(['created_at' => now()->subDays(14)])->save();
+        $recent = $this->product('Recent');
+        $recent->forceFill(['created_at' => now()->subDays(14)->addSecond()])->save();
+        $latest = $this->product('Latest');
+        $this->product('Hidden', ['status' => 'pending']);
+        $this->product('Future')->forceFill(['created_at' => now()->addDay()])->save();
+        $url = '/api/v1/latest-arrivals';
+        $this->getJson($url)->assertOk()->assertJsonPath('duration_days', 14)->assertJsonCount(2, 'data')->assertJsonPath('data.0.id', $latest->id)->assertJsonPath('data.1.id', $recent->id)->assertJsonPath('data.1.is_new', true);
+        $this->getJson($url.'?category=clothes&per_page=1&page=2')->assertJsonPath('data.0.id', $recent->id)->assertJsonPath('meta.total', 2);
+        $this->getJson($url.'?category=missing')->assertJsonCount(0, 'data');
+        $this->getJson($url.'?per_page=51')->assertUnprocessable();
+        $this->getJson('/api/v1/products/shirt')->assertJsonPath('data.is_new', false);
+        $this->getJson('/api/v1/products?search=Recent')->assertJsonPath('data.0.is_new', true);
+        $this->travel(1)->second();
+        $this->getJson('/api/v1/products/recent')->assertJsonPath('data.is_new', false);
+    }
+
+    public function test_only_super_admin_can_change_arrival_duration(): void
+    {
+        $settings = '/api/v1/admin/settings/latest-arrivals';
+        $this->product->forceFill(['created_at' => now()->subDays(8)])->save();
+        $this->getJson($settings)->assertUnauthorized();
+        $this->actingAs($this->buyer)->getJson($settings)->assertForbidden();
+        $this->actingAs($this->seller)->putJson($settings, ['duration_days' => 7])->assertForbidden();
+        $this->actingAs(User::factory()->create(['role' => 'super_admin', 'is_active' => true]));
+        $this->getJson($settings)->assertJsonPath('data.duration_days', 14);
+        foreach ([0, 366, 1.5] as $days) {
+            $this->putJson($settings, ['duration_days' => $days])->assertJsonValidationErrors('duration_days');
+        }
+        $this->putJson($settings, ['duration_days' => 7])->assertOk()->assertJsonPath('data.duration_days', 7);
+        auth()->forgetGuards();
+        $this->getJson('/api/v1/latest-arrivals')->assertJsonPath('duration_days', 7)->assertJsonCount(0, 'data');
+        $this->getJson('/api/v1/products/shirt')->assertJsonPath('data.is_new', false);
     }
 }

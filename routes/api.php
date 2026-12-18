@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AddressController;
+use App\Http\Controllers\Api\V1\Admin\ArrivalSettingsController;
 use App\Http\Controllers\Api\V1\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Api\V1\Admin\CouponController as AdminCouponController;
 use App\Http\Controllers\Api\V1\Admin\CustomerController;
@@ -80,6 +81,7 @@ Route::prefix('v1')->group(function () {
     // Public catalog
     Route::get('categories', [CategoryController::class, 'index']);
     Route::get('categories/{slug}', [CategoryController::class, 'show']);
+    Route::get('latest-arrivals', [ProductController::class, 'latestArrivals']);
     Route::get('products', [ProductController::class, 'index']);
     Route::get('products/{slug}', [ProductController::class, 'show']);
     Route::get('products/{slug}/recommendations', [RecommendationController::class, 'related']);
@@ -188,6 +190,8 @@ Route::prefix('v1')->group(function () {
 
             Route::apiResource('coupons', AdminCouponController::class);
 
+            Route::get('settings/latest-arrivals', [ArrivalSettingsController::class, 'show']);
+            Route::put('settings/latest-arrivals', [ArrivalSettingsController::class, 'update']);
             Route::get('dashboard', [AdminDashboardController::class, 'index']);
 
             Route::prefix('reports')->group(function () {

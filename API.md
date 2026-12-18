@@ -55,6 +55,12 @@ GET /products/{slug}/recommendations is public. It matches the same category, ex
 
 All three lists accept optional integer limit from 1 to 20 (invalid values return 422). Defaults are 20 for history and 8 for suggestions. Responses use the catalog product card shape in `{"data":[]}` without pagination. Customer-only routes return 401 without authentication and 403 for the wrong role.
 
+## Latest arrivals
+
+GET /latest-arrivals is public. Optional query fields are category (slug including descendants), per_page (1–50, default 12) and page (positive integer). The response contains data[], links, meta and a top-level duration_days. Products are visible catalog entries sorted by created_at descending, then ID descending. Out-of-stock items remain visible. ProductResource includes a boolean is_new across listings, details and variants. The window runs from creation until the exact expiry instant, excluding future dates. Approval and edits do not reset it.
+
+Super admins can read GET /admin/settings/latest-arrivals or send PUT to the same path with `{"duration_days":7}`. Both return `{"data":{"duration_days":7}}` for a seven-day window. The default is 14 days. Only whole numbers from 1 to 365 are valid. Invalid input returns 422. Changes apply to subsequent requests.
+
 ## Route reference
 
 The last column lists controller actions and request fields from form requests where available. Fields may be optional or conditional. For confirmed passwords also send password_confirmation.
@@ -173,3 +179,6 @@ The last column lists controller actions and request fields from form requests w
 | `DELETE /api/v1/recently-viewed` | customer | RecentlyViewedController@clear |
 | `GET /api/v1/products/{slug}/recommendations` | public | RecommendationController@related · limit |
 | `GET /api/v1/recommendations` | customer | RecommendationController@personalized · limit |
+| `GET /api/v1/latest-arrivals` | public | ProductController@latestArrivals · category, per_page, page |
+| `GET /api/v1/admin/settings/latest-arrivals` | super_admin | ArrivalSettingsController@show |
+| `PUT /api/v1/admin/settings/latest-arrivals` | super_admin | ArrivalSettingsController@update · duration_days |

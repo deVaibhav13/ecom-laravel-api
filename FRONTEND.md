@@ -118,6 +118,40 @@ async function attachInvoice(link, orderId, admin = false) {
 }
 ```
 
+## Latest arrivals and NEW badges
+
+**Storefront.** Fetch GET /latest-arrivals?per_page=8 without authentication for the homepage. Use data[] for the cards, links and meta for a paginated See all page, and duration_days for optional copy. Hide the section when data is empty. Filter by category slug if needed. The list includes sold-out products, so keep the existing in_stock check for cart buttons.
+
+```js
+async function latestArrivals(categorySlug, page = 1) {
+  const params = new URLSearchParams({ per_page: "8", page: String(page) });
+  if (categorySlug) params.set("category", categorySlug);
+  return api("/latest-arrivals?" + params, { auth: false });
+}
+
+function productBadge(product) {
+  return product.is_new === true ? "NEW" : null;
+}
+```
+
+Use the same boolean on catalog, detail, selected variant and recommendation cards. Let the server decide expiry. A product created exactly 14 days ago has expired under the default setting. Updating or approving it does not refresh its age.
+
+**Admin settings.** Prefill a numeric field from data.duration_days. Accept integers from 1 to 365, handle 422 fields.duration_days and display the saved value. After saving, invalidate cached product lists, detail pages and arrival queries. Refresh on page revisit so expired badges disappear.
+
+```js
+async function readArrivalDays() {
+  return (await api("/admin/settings/latest-arrivals")).data.duration_days;
+}
+
+async function saveArrivalDays(days) {
+  return (await api("/admin/settings/latest-arrivals", {
+    method: "PUT", body: { duration_days: Number(days) }
+  })).data.duration_days;
+}
+```
+
+In Postman use Public → Latest arrivals and Admin → Latest arrivals. Changing the duration affects every customer. Test with a staging admin account.
+
 ## Recently viewed and recommendations
 
 **Product page.** After a successful detail load, use the selected option's actual ID and slug. Record once per intentional page visit or option selection, never on card renders or prefetch. The public related list also works for guests. Keep suggestions independent of product loading and hide empty sections.
