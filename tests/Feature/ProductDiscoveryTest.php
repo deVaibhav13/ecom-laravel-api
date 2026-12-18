@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class ProductDiscoveryTest extends TestCase
@@ -141,5 +142,14 @@ class ProductDiscoveryTest extends TestCase
         auth()->forgetGuards();
         $this->getJson('/api/v1/latest-arrivals')->assertJsonPath('duration_days', 7)->assertJsonCount(0, 'data');
         $this->getJson('/api/v1/products/shirt')->assertJsonPath('data.is_new', false);
+    }
+
+    public function test_catalog_keeps_working_during_arrival_settings_rollout(): void
+    {
+        Schema::shouldReceive('hasTable')->with('arrival_settings')->andReturn(false);
+        $this->getJson('/api/v1/latest-arrivals')->assertOk()->assertJsonPath('duration_days', 14)->assertJsonPath('data.0.is_new', true);
+        $this->getJson('/api/v1/products/shirt')->assertOk()->assertJsonPath('data.is_new', true);
+        $this->actingAs(User::factory()->create(['role' => 'super_admin', 'is_active' => true]))
+            ->putJson('/api/v1/admin/settings/latest-arrivals', ['duration_days' => 30])->assertStatus(503);
     }
 }
