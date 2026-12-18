@@ -136,7 +136,7 @@ The last column lists controller actions and request fields from form requests w
 | `GET /api/v1/categories` | public | CategoryController@index |
 | `GET /api/v1/categories/{slug}` | public | CategoryController@show |
 | `GET /api/v1/checkout` | customer | CheckoutController@show · address_id, coupon_code |
-| `GET /api/v1/health` | public | Closure |
+| `GET /api/v1/health` | public | HealthController@show |
 | `GET /api/v1/orders` | customer | OrderController@index |
 | `POST /api/v1/orders` | customer | OrderController@store · address_id, payment_method, coupon_code, notes |
 | `GET /api/v1/orders/{order}` | customer | OrderController@show |

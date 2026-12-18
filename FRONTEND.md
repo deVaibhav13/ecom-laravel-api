@@ -2,6 +2,10 @@
 
 Use this guide for screen behavior and [API.md](API.md) for the endpoint table and request fields. The Postman files cover the website, vendor portal and admin portal. The API prefix is already included in baseUrl. All paths below are relative to it.
 
+## Service status
+
+Open the backend origin at / for the public status page. It checks the same database connection as GET /api/v1/health and refreshes every minute. Use the JSON endpoint for programmatic checks. Both return HTTP 503 when the database is disconnected.
+
 ## First request in Postman
 
 1. Import [the collection](postman/Marketplace.postman_collection.json) and [the environment](postman/Marketplace.postman_environment.json). Select **Marketplace local**. Set baseUrl to your development or staging API, for example `http://127.0.0.1:8000/api/v1`, without a trailing slash. A backend with the December 18 returns and variant migrations is required.

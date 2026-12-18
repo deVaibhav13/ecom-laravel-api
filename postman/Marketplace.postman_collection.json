@@ -89,7 +89,7 @@
                 "auth": {
                   "type": "noauth"
                 },
-                "description": "GET /api/v1/health · public · Closure"
+                "description": "GET /api/v1/health · public · HealthController@show"
               }
             }
           ]

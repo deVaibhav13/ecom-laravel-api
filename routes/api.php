@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\V1\CartController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\CheckoutController;
 use App\Http\Controllers\Api\V1\EmailVerificationController;
+use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\ImageController;
 use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\OrderController;
@@ -33,30 +34,14 @@ use App\Http\Controllers\Api\V1\Vendor\ProductImageController as VendorProductIm
 use App\Http\Controllers\Api\V1\Vendor\ReviewController as VendorReviewController;
 use App\Http\Controllers\Api\V1\WishlistController;
 use App\Http\Middleware\EnsureActiveAccount;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
 
     Route::get('images/{image}', ImageController::class)->whereUuid('image')->name('images.show');
 
-    // Health Check
-    Route::get('/health', function () {
-        $database = 'connected';
+    Route::get('health', [HealthController::class, 'show'])->name('api.health');
 
-        try {
-            DB::connection()->getPdo();
-        } catch (Throwable $e) {
-            $database = 'disconnected';
-        }
-
-        return response()->json([
-            'status' => $database === 'connected' ? 'healthy' : 'degraded',
-            'app' => config('app.name'),
-            'database' => $database,
-            'timestamp' => now()->toISOString(),
-        ], $database === 'connected' ? 200 : 503);
-    });
     // Auth
     Route::prefix('auth')->group(function () {
         Route::post('register', [AuthController::class, 'register']);
